@@ -1,0 +1,51 @@
+# Gradle
+.gradle/
+.loom-cache/
+build/
+run/
+out/
+bin/
+*.class
+
+localmaven/
+
+# IDE / OS
+.idea/*
+!.idea/vcs.xml
+!.idea/modules.xml
+!.idea/misc.xml
+!.idea/codeStyles/
+!.idea/inspectionProfiles/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+*.code-workspace
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# logs
+*.log
+hs_err_pid*
+replay_pid*
+
+# scratch
+/*.err
+/*.args
+/*.txt
+/*.jar
+/*.psd
+/javac.*.args
+/scan*.txt
+/wall*.err
+
+# tmps
+tmp_*
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+*~

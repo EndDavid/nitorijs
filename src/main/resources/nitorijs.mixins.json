@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"minVersion": "0.8.5",
+	"package": "top.fractureray.nitorijs.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"refmap": "nitorijs.refmap.json",
+	"mixins": [
+		"DatapackRegMixin",
+		"ServerCharacterDialogManagerMixin",
+		"TradeProviderMixin",
+		"TradeOfferMixin"
+	],
+	"client": [],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
