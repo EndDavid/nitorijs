@@ -7,7 +7,7 @@ KubeJS addon for **[Gensokyo Legacy](https://github.com/Signifier-Dollhouse/Gens
 
 这是一个为 **[东方幻想绮谈](https://github.com/Signifier-Dollhouse/GensokyoLegacy)** 提供 KubeJS 修改行为的模组，适用于整合包作者。
 
-目前支持修改角色商店交易内容，后续引入更多修改功能。
+目前支持修改角色商店交易内容、添加自定义角色对话等，后续引入更多修改功能。
 
 ## 使用方法
 
