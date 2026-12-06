@@ -126,7 +126,7 @@ GL.trade(event => {
 		restockTime: 12000
 	})
 
-	// 以物换物 PROCESSING
+	// 加工（以物换物） PROCESSING
 	// 2 个铁块换 1 个红石比较器
 	event.addOffer({
 		id: 'pack/nitori/iron_to_comparator',

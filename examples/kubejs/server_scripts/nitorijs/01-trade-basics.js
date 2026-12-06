@@ -7,7 +7,7 @@
 //   2) 按角色加货
 //   3) 按角色删货
 //   4) BUYING：角色收购
-//   5) PROCESSING：以物换物
+//   5) PROCESSING：加工（以物换物）
 //   6) conditions：条件上架（服务端评估）
 //   7) GL.tradeComplete：成交后的统计/额外奖励
 
@@ -80,8 +80,8 @@ GL.trade(event => {
 		})
 	}
 
-	// PROCESSING: 以物换物
-	// 乡长：3 个任意绿宝石（forge 标签）换 1 个钻石
+	// PROCESSING: 加工（以物换物）
+	// 森近霖之助：3 个任意绿宝石（forge 标签）换 1 个钻石
 	if (event.characterId === 'gensokyolegacy:morichika_rinnosuke') {
 		event.addOffer({
 			id: 'pack/rinnosuke/emerald_to_diamond',

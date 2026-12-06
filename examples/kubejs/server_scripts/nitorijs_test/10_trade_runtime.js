@@ -36,7 +36,10 @@ if (NJS_TEST_TRADE_RUNTIME) {
 		// (3) 新增 TRADE：玩家花 7 铜币买钻石
 		event.addOffer({ id: 'test/diamond', output: 'minecraft:diamond', coin: 7, stock: 3, restockTime: 24000 })
 
-		// (4) 新增 TRADE：物物/标签原料，产物优先用其它模组物品（本实例没装 Create，会走金锭分支）
+		// (4) 新增 TRADE：物物/标签原料，产物优先用其它模组物品
+		// 标签直接写 Forge 习惯的 #forge:ingots/iron 即可：Fabric 上该标签为空时，NitoriJS 会自动
+		// 换成等价 common tag（#c:iron_ingots）并打 INFO 日志；两者都不存在的标签会让该报价被丢弃
+		// 并打出 WARN（这样的报价本来也无法成交，旧版还会让 GL 的交易界面 tooltip 崩溃）。
 		if (Item.exists('create:brass_ingot')) {
 			event.addOffer({ id: 'test/ingots', output: 'create:brass_ingot x2', inputs: [{ item: '#forge:ingots/iron', count: 4 }], stock: 5, restockTime: 24000 })
 		} else {
