@@ -30,25 +30,25 @@ KubeJS addon for **[Gensokyo Legacy](https://github.com/Signifier-Dollhouse/Gens
 
 // 所有角色用铜币买的商品涨价 25%
 GL.trade(event => {
-  for (let i = 0; i < event.offers.length; i++) {
-    const offer = event.offers[i]
-    if (offer.kind === 'TRADE' && offer.coin > 0) {
-      offer.coin = Math.max(1, Math.ceil(offer.coin * 1.25))
-    }
-  }
+	for(let i = 0; i < event.offers.length; i++) {
+		const offer = event.offers[i]
+    		if(offer.kind === 'TRADE' && offer.coin > 0) {
+      		offer.setCoin(Math.max(1, Math.ceil(price * 1.25)))
+    	}
+  	}
 })
 
 // 给河城荷取加一个用「任意模组物品」换钻石的商品，限购 2，每天补货
 GL.trade(event => {
-  if (event.characterId !== 'gensokyolegacy:kawashiro_nitori') return
-  event.addOffer({
-    id: 'mypack/nitori/diamond',
-    output: 'minecraft:diamond',
-    inputs: [{ item: '#forge:gems/emerald', count: 3 }],
-    coin: 16,
-    stock: 2,
-    restockTime: 24000
-  })
+	if (event.characterId !== 'gensokyolegacy:kawashiro_nitori') return
+	event.addOffer({
+		id: 'mypack/nitori/diamond',
+		output: 'minecraft:diamond',
+		inputs: [{ item: '#forge:gems/emerald', count: 3 }],
+		coin: 16,
+		stock: 2,
+		restockTime: 24000
+	})
 })
 ```
 

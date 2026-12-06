@@ -22,10 +22,10 @@ if (NJS_TEST_TRADE_RUNTIME) {
 		// (1) 改价：第一条「角色付钱给玩家」的报价，铜币收入 +5
 		for (var i = 0; i < event.offers.length; i++) {
 			var o = event.offers[i]
-			if (o.kind === 'BUYING' && o.coin > 0) {
-				var before = o.coin
-				o.coin = before + 5
-				njsTradeLog('price change: ' + o.id + ' ' + before + ' -> ' + o.coin)
+			if (o.getKind() === 'BUYING' && o.getCoin() > 0) {
+				var before = o.getCoin()
+				o.setCoin(before + 5)
+				njsTradeLog('price change: ' + o.id + ' ' + before + ' -> ' + o.getCoin())
 				break
 			}
 		}

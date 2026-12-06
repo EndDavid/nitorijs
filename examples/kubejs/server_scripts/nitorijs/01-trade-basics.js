@@ -6,7 +6,7 @@
 //   1) 全局涨价（铜币）
 //   2) 按角色加货
 //   3) 按角色删货
-//   4) BUYING：角色收购
+//   4) BUYING：出售
 //   5) PROCESSING：加工（以物换物）
 //   6) conditions：条件上架（服务端评估）
 //   7) GL.tradeComplete：成交后的统计/额外奖励
@@ -15,18 +15,18 @@
 GL.trade(event => {
 	// 全局涨价 25%
 	// 只处理玩家付铜币的 TRADE 报价
-	for (let i = 0; i < event.offers.length; i++) {
-		const offer = event.offers[i]
+	for (var i = 0; i < event.offers.length; i++) {
+		var offer = event.offers[i]
 
-		// 只放大 TRADE；BUYING（角色付钱）和 PROCESSING（物物）保持原价
+		// 只放大 TRADE；BUYING（购买）和 PROCESSING（加工）保持原价
 		if (offer.kind !== 'TRADE') continue
 
-		const price = offer.coin
+		var price = offer.coin
 		if (price <= 0) continue
 
 		// 向上取整，至少 1
-		// （属性赋值 = JavaBean setter；若你的 KubeJS 版本不生效，改用 offer.setCoin(...)）
-		offer.coin = Math.max(1, Math.ceil(price * 1.25))
+		// 用显式 setter（属性赋值在部分 KubeJS/Rhino 组合下不会触发 setter）
+		offer.setCoin(Math.max(1, Math.ceil(price * 1.25)))
 	}
 
 	// 按角色加货

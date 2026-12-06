@@ -13,12 +13,12 @@
 //   8) GL.tradeComplete 交易完成
 
 
-const NITORI = 'gensokyolegacy:kawashiro_nitori'
+var NITORI = 'gensokyolegacy:kawashiro_nitori'
 
 // 统一给"玩家买"的 TRADE 报价打折/涨价：等级越高越便宜
 function playerPrice(event, base) {
-	const level = event.player.experienceLevel
-	const discount = Math.min(0.4, level * 0.01) // 100 级最多打 6 折
+	var level = event.player.experienceLevel
+	var discount = Math.min(0.4, level * 0.01) // 100 级最多打 6 折
 	return Math.max(1, Math.ceil(base * (1.0 - discount)))
 }
 
@@ -26,8 +26,8 @@ GL.trade(event => {
 	if (event.characterId !== NITORI) return
 
 	// 清掉原有收购报价
-	for (let i = event.offers.length - 1; i >= 0; i--) {
-		const id = event.offers[i].id
+	for (var i = event.offers.length - 1; i >= 0; i--) {
+		var id = event.offers[i].id
 		if (id.indexOf('gensokyolegacy:nitori/buy_') === 0) {
 			event.offers[i].remove()
 		}
@@ -35,16 +35,16 @@ GL.trade(event => {
 
 	// 改一条原版报价
 	// 水枪原版每天 1 把；改成 2 把/2 天
-	for (let i = 0; i < event.offers.length; i++) {
-		const offer = event.offers[i]
+	for (var i = 0; i < event.offers.length; i++) {
+		var offer = event.offers[i]
 		if (offer.id === 'gensokyolegacy:nitori/sell_water_pistol') {
-			offer.stock = 2
-			offer.restockTime = 48000
+			offer.setStock(2)
+			offer.setRestockTime(48000)
 		}
 	}
 
 	// 购买 TRADE
-	const level = event.player.experienceLevel
+	var level = event.player.experienceLevel
 
 	// 基础工程材料（铜币价随等级下降）
 	event.addOffer({
