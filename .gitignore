@@ -10,6 +10,7 @@ bin/
 localmaven/
 
 # IDE / OS
+.idea/
 .idea/*
 !.idea/vcs.xml
 !.idea/modules.xml
