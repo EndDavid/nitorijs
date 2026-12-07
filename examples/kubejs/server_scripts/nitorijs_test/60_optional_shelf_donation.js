@@ -9,7 +9,7 @@
 // B) 捐赠箱 donation_box：覆盖「博丽赛钱箱」的效果为速度 II。
 //    测试：/give @s gensokyolegacy:donation_box → 放在博丽神社结构内 → 手持铜币右键投币
 //    每 8 铜币触发一次效果；期望获得速度 II（而不是原版随机效果）。
-//    注意：金币箱子必须确实位于 gensokyolegacy:hakurei_shrine 结构内才生效。
+//    注意：金币箱子必须确实位于 gensokyolegacy:hakurei_shrine (博丽神社) 结构内才生效。
 // ============================================================================
 var NJS_TEST_OPTIONAL_DATAMAPS = false
 

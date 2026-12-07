@@ -48,8 +48,8 @@ GL.trade(event => {
 
 	// 基础工程材料（铜币价随等级下降）
 	event.addOffer({
-		id: 'pack/nitori/iron_plate',
-		output: 'minecraft:iron_ingot x8',
+		id: 'pack/nitori/gold_ingot_1',
+		output: 'minecraft:gold_ingot x8',
 		coin: playerPrice(event, 12),
 		stock: 16,
 		restockTime: 24000
@@ -69,7 +69,7 @@ GL.trade(event => {
 	// 其它模组的物品
 	if (Item.exists('create:brass_ingot')) {
 		event.addOffer({
-			id: 'pack/nitori/brass_ingot',
+			id: 'pack/nitori/brass_bundle',
 			output: 'create:brass_ingot x16',
 			coin: playerPrice(event, 32),
 			stock: 4,
@@ -141,7 +141,7 @@ GL.tradeComplete(event => {
 	if (event.characterId === NITORI) {
 		// 每次和荷取成交给 5 点经验（vanilla Player#giveExperiencePoints）
 		event.player.giveExperiencePoints(5)
-		console.info('[NitoriJS] 荷取交易完成：' + event.offerId + ' → ' +
+		console.info('[NitoriJS] tradeComplete: ' + event.offerId + ' → ' +
 			event.output.getHoverName().getString() + ' x' + event.output.getCount())
 	}
 })

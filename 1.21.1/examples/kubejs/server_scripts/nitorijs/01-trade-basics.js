@@ -31,10 +31,10 @@ GL.trade(event => {
 
 	// 按角色加货
 	if (event.characterId === 'gensokyolegacy:kawashiro_nitori') {
-		// 河城荷取：卖钻石
+		// 河城荷取：卖铁锭
 		event.addOffer({
-			id: 'pack/nitori/diamond',
-			output: 'minecraft:diamond',
+			id: 'pack/nitori/iron_ingot',
+			output: 'minecraft:iron_ingot',
 			coin: 64,
 			stock: 2,
 			restockTime: 24000
@@ -72,16 +72,16 @@ GL.trade(event => {
 	// BUYING: 出售
 	if (event.characterId === 'gensokyolegacy:hakurei_reimu') {
 		event.addOffer({
-			id: 'pack/reimu/rotten_flesh',
+			id: 'pack/reimu/reimu_lack_of_money_qwq',
 			output: 'gensokyolegacy:coin x2',
-			inputs: ['minecraft:rotten_flesh x8'],
+			inputs: ['minecraft:emerald x8'],
 			stock: 16,
 			restockTime: 24000
 		})
 	}
 
 	// PROCESSING: 加工（以物换物）
-	// 乡长：3 个任意绿宝石（forge 标签）换 1 个钻石
+	// 霖之助：3 个任意绿宝石（forge 标签）换 1 个钻石
 	if (event.characterId === 'gensokyolegacy:morichika_rinnosuke') {
 		event.addOffer({
 			id: 'pack/rinnosuke/emerald_to_diamond',

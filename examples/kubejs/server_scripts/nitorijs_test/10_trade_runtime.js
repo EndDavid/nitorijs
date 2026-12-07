@@ -33,8 +33,8 @@ if (NJS_TEST_TRADE_RUNTIME) {
 		// (2) 删除原版报价：验证 removeOffer
 		event.removeOffer('gensokyolegacy:nitori/buy_coal')
 
-		// (3) 新增 TRADE：玩家花 7 铜币买钻石
-		event.addOffer({ id: 'test/diamond', output: 'minecraft:diamond', coin: 7, stock: 3, restockTime: 24000 })
+		// (3) 新增 TRADE：玩家花 48 铜币买钻石
+		event.addOffer({ id: 'test/diamond', output: 'minecraft:diamond', coin: 48, stock: 3, restockTime: 24000 })
 
 		// (4) 新增 TRADE：加工/标签原料，产物优先用其它模组物品
 		// 标签直接写 Forge 习惯的 #forge:ingots/iron 即可：Fabric 上该标签为空时，NitoriJS 会自动
@@ -49,7 +49,7 @@ if (NJS_TEST_TRADE_RUNTIME) {
 		// (5) 新增 BUYING：玩家卖 8 腐肉换 3 铜币
 		event.addOffer({ id: 'test/sell_rotten', inputs: ['minecraft:rotten_flesh x8'], output: 'gensokyolegacy:coin x3', stock: 16, restockTime: 24000 })
 
-		// (6) 新增 PROCESSING：3 苹果 -> 1 金苹果（无铜币）
+		// (6) 新增 PROCESSING：3 苹果 -> 1 金苹果
 		event.addOffer({ id: 'test/process_apple', inputs: ['minecraft:apple x3'], output: 'minecraft:golden_apple', stock: 2, restockTime: 24000 })
 
 		// (7) 条件永远不满足：这条不应出现在界面里

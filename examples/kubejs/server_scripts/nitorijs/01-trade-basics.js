@@ -31,10 +31,10 @@ GL.trade(event => {
 
 	// 按角色加货
 	if (event.characterId === 'gensokyolegacy:kawashiro_nitori') {
-		// 河城荷取：卖钻石
+		// 河城荷取：卖铁锭
 		event.addOffer({
-			id: 'pack/nitori/diamond',
-			output: 'minecraft:diamond',
+			id: 'pack/nitori/iron_ingot',
+			output: 'minecraft:iron_ingot',
 			coin: 64,
 			stock: 2,
 			restockTime: 24000
@@ -54,7 +54,7 @@ GL.trade(event => {
 		// 其它模组的物品
 		if (Item.exists('create:brass_ingot')) {
 			event.addOffer({
-				id: 'pack/nitori/brass_ingot',
+				id: 'pack/nitori/brass_ingot_small',
 				output: 'create:brass_ingot x8',
 				coin: 16,
 				stock: 4,
@@ -72,9 +72,9 @@ GL.trade(event => {
 	// BUYING: 出售（角色收购）
 	if (event.characterId === 'gensokyolegacy:hakurei_reimu') {
 		event.addOffer({
-			id: 'pack/reimu/rotten_flesh',
+			id: 'pack/reimu/reimu_lack_of_money_qwq',
 			output: 'gensokyolegacy:coin x2',
-			inputs: ['minecraft:rotten_flesh x8'],
+			inputs: ['minecraft:emerald x8'],
 			stock: 16,
 			restockTime: 24000
 		})
@@ -110,8 +110,8 @@ GL.trade(event => {
 		event.addOffer({
 			id: 'pack/nitori/lucky_charm',
 			output: 'minecraft:name_tag x1',
-			coin: 32,
-			stock: 2,
+			coin: 24,
+			stock: 3,
 			restockTime: 24000,
 			conditions: [
 				{ type: 'gensokyolegacy:has_quest_completed', quest: 'gensokyolegacy:reimu/talisman_materials' }
