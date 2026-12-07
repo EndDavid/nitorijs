@@ -38,17 +38,17 @@ GL.trade(event => {
   	}
 })
 
-// 给河城荷取加一个用「任意模组物品」换钻石的商品，限购 2，每天补货
+// 给河城荷取加一个将安山岩加工为传动杆的交易，限购 12，每天补货
 GL.trade(event => {
-	if (event.characterId !== 'gensokyolegacy:kawashiro_nitori') return
-	event.addOffer({
-		id: 'mypack/nitori/diamond',
-		output: 'minecraft:diamond',
-		inputs: [{ item: '#forge:gems/emerald', count: 3 }],
-		coin: 16,
-		stock: 2,
-		restockTime: 24000
-	})
+    if ((event.characterId === 'gensokyolegacy:kawashiro_nitori') && (Item.exists('create:shaft'))) {
+        event.addOffer({
+            id: 'pack/nitori/shaft',
+            inputs: [{ item: 'minecraft:andesite', count: 3, text: '河童的安山岩加工技术' }],
+            output: 'create:shaft x6',
+            stock: 12,
+            restockTime: 24000
+        })
+    }
 })
 ```
 
