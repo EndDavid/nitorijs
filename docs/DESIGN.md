@@ -2,7 +2,7 @@
 
 > GensokyoLegacy × KubeJS 附属模组。给整合包作者提供**纯脚本**的商店/交易与 RPG 内容魔改接口。
 >
-> 状态：设计稿 v0.3（2026-12-05，**Gradle 构建通过**：`build/libs/nitorijs-0.1.0.jar`；待游戏内实测）。
+> 状态：设计稿 v0.3（2026-12-05，**Gradle 构建通过**：`build/libs/nitorijs-0.3.0.jar`；待游戏内实测）。
 > 主目标 Forge 1.20.1 / GensokyoLegacy **1.0.8.3** / KubeJS Forge **2001.6.5**。
 > 研究依据：`docs/research/trade-system.md`、`rpg-and-content.md`、`kubejs-api.md`；
 > 当前进度：`docs/STATUS.md`；KubeJS 接入：`docs/INTEGRATION.md`。
@@ -382,7 +382,7 @@ server_scripts 里的 ServerEvents.highPriorityData(e => GLData.xxx(e, ...))
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| P0 | Gradle + ForgeGradle 骨架（mods.toml / plugins.txt / mixin config） | ✅ `./gradlew build` 通过，产出 `build/libs/nitorijs-0.1.0.jar` |
+| P0 | Gradle + ForgeGradle 骨架（mods.toml / plugins.txt / mixin config） | ✅ `./gradlew build` 通过，产出 `build/libs/nitorijs-0.3.0.jar` |
 | P1 | 商店核心：`GL.trade` / `GL.tradeComplete` / resolver / Holder / 同步包 / 4 mixin | ✅ 源码完成；Gradle 编译 + reobf 通过 |
 | P1.5 | 静态数据层 `GLData` + DATA-API 文档 | ✅ |
 | P2 | 作者文档 + 可抄示例（RUNTIME-API / examples） | ✅ |

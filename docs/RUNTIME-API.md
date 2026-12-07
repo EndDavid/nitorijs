@@ -115,11 +115,16 @@ GL.tradeComplete(event => {
 * **推荐**用索引循环（最稳）：
 
 ```js
-for (let i = 0; i < event.offers.length; i++) {
-	const offer = event.offers[i]
+for (var i = 0; i < event.offers.length; i++) {
+	var offer = event.offers[i]
 	// ...
 }
 ```
+
+> ⚠️ **必须用 `var` 声明循环变量，不要用 `let`。** KubeJS 2001.6.5 的 Rhino 在
+> `for (let i = ...)` 上会按“每次迭代新建绑定”处理，但循环体里读到的 `i` 仍是初始值 0：
+> 循环次数正确、`event.offers[i]` 却每次都拿到第 0 条报价，导致改价代码“看似执行了、实际只改了第一条”。
+> 这是脚本引擎层的问题，与 NitoriJS 无关；`var` 没有该问题。
 
 * 遍历过程中**不要** `offer.remove()`（会移动后面元素、漏掉下一条）；要删就倒序循环，或先收集 id
   再逐个 `event.removeOffer(id)`。
@@ -273,7 +278,12 @@ event.addOffer({
 ## 5. `TradeOfferView`（`event.offers[i]` 的元素）
 
 `trade/TradeOfferView.java`。属性通过 JavaBean getter/setter 暴露给 JS（`offer.coin` 即
-`getCoin()/setCoin()`）。
+`getCoin()/setCoin()`；`offer.kind` 即 `getKind()`）。
+
+> **0.3.0 修复**：此前 `TradeOfferView` 同时有 `getKind()` 和 public `kind()`，Rhino 把
+> `offer.kind` 解析成了 `kind()` 方法对象（日志里显示为 `Function`），导致
+> `if (offer.kind === 'TRADE')` 永远不成立。0.3.0 起 `kind()` 改为 private，`offer.kind`
+> 恢复正常；`offer.getKind()` 仍可用。要兼容旧 jar 的脚本请显式写 `offer.getKind()`。
 
 | 成员 | 读写 | 类型 | 说明 |
 |---|---|---|---|
@@ -305,7 +315,7 @@ event.addOffer({
 
 ```js
 GL.trade(event => {
-	for (let i = 0; i < event.offers.length; i++) {
+	for (var i = 0; i < event.offers.length; i++) {
 		const offer = event.offers[i]
 		if (offer.id === 'gensokyolegacy:morichika/sell_wool') {
 			offer.stock = 32
@@ -487,9 +497,11 @@ nitorijs:dynamic/<player uuid>/<character path>/<script id>
 
 ### 9.2 【未验证】（需要实机确认；代码审查未发现明显问题）
 
-* `offer.coin = 100` 这种**属性赋值**：依赖 Rhino 的 JavaBean 属性（`getCoin/setCoin`），
-  这是 KubeJS 的常规行为，但本 API 未实测；等价写法 `offer.setCoin(100)` 一定可用。
-  同一机制也适用于 `offer.stock` / `offer.restockTime` / `offer.output`。
+* ~~`offer.coin = 100` 这种**属性赋值**~~：**已实测可用**（`4 -> 5 modified=true`），依赖 Rhino 的
+  JavaBean 属性（`getCoin/setCoin`）。同一机制也适用于 `offer.stock` / `offer.restockTime` / `offer.output`。
+  不过脚本里仍建议优先用显式 setter（`offer.setCoin(...)`），语义更清楚、也不受属性名冲突影响。
+* **`for (let i = ...)` 索引 bug**：KubeJS 2001.6.5 的 Rhino 在按索引遍历 Java `List` 时，
+  循环体里的 `i` 始终是 0，会反复处理第一条报价；必须用 `var i`。详见 §3 的 `event.offers` 说明。
 * JS 函数传给 `Consumer`：`event.forEachOffer(fn)` 依赖 Rhino 的 interface adapter，未实测；
   用索引循环可完全绕开。
 * `event.offers.forEach(fn)`：`NativeJavaList` 提供的是 JS 版 `map/filter/…` 与 `length`/索引，

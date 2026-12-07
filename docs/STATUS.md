@@ -7,7 +7,7 @@
 
 ## 一句话
 
-**源码完成 + Gradle 构建通过**，产物 `NitoriJS/build/libs/nitorijs-0.1.0.jar`（reobf 生产 jar）；
+**源码完成 + Gradle 构建通过**，产物 `NitoriJS/build/libs/nitorijs-0.3.0.jar`（reobf 生产 jar）；
 剩余工作只有**游戏内实测**与后续 v1.1/跨版本适配。
 
 ## 已完成
@@ -23,7 +23,7 @@
 | **运行期交易层**：`GL.trade`/`GL.tradeComplete`、视图、`ManagedOfferHolder`、resolver、双端缓存、自定义包、4 个 mixin | ✅ | `src/main/java/dev/endavid/nitorijs/{api,trade,net,mixin}/` |
 | **静态数据层**：`GLData` 17 个 emitter | ✅ | `api/data/**` |
 | KubeJS 插件（事件组 / `GLData` binding / reload 清缓存） | ✅ | `NitoriJSPlugin.java` |
-| **Gradle 构建（compileJava + reobf + jar）** | ✅ | `build/libs/nitorijs-0.1.0.jar` |
+| **Gradle 构建（compileJava + reobf + jar）** | ✅ | `build/libs/nitorijs-0.3.0.jar` |
 | 代码评审 13 项修复 | ✅ | 见下 |
 
 ### 构建验证（2026-12-05）
@@ -37,7 +37,7 @@ cd "D:/codename_EndDavid/hello java/NitoriJS"
 产物检查（全部通过）：
 
 ```text
-build/libs/nitorijs-0.1.0.jar                                 78,940 B
+build/libs/nitorijs-0.3.0.jar                                 162,136 B
   META-INF/mods.toml          <-- ${...} 已展开，依赖 forge/minecraft/gensokyolegacy/kubejs
   kubejs.plugins.txt          <-- jar 根目录，KubeJS 2001.6.5 可发现插件
   nitorijs.mixins.json        <-- 4 个 mixin：DatapackReg/ServerCharacterDialogManager/TradeProvider/TradeOffer
@@ -64,6 +64,25 @@ build/libs/nitorijs-0.1.0.jar                                 78,940 B
 条件过滤、自动 id 内容稳定、holder 按内容复用、BUYING 价格下限、coin 只认 coin 物品、
 合成 id 小写、空 ingredient 清理、同 tick 结果记忆、`tradeComplete` 真实成交判定 + `offerId`、
 无效物品不污染 `ItemStack.EMPTY`、报价有效性校验、登出清缓存。
+
+### v0.2.0（2026-12-05）
+
+- **重复脚本报价 id 去重**：同一玩家/角色下两个脚本产出相同合成 id 时，保留首条并 WARN 指名冲突 id。
+  否则后一条会在 `DatapackReg#get` 解析时遮蔽前一条（点第一条会按第二条成交）——这是 1.21.1 实机
+  点击路径测试暴露出的真实缺陷，1.20.1 同源代码一并修复。
+- **mod 图标**：jar 根 `logo.png` + `mods.toml` 的 `logoFile`。
+- 版本号统一为 `0.2.0`（与 NeoForge 1.21.1 工程一致）。
+
+### v0.3.0（2026-12-07）
+
+- **修复 `offer.kind` 属性被 `kind()` 方法遮蔽**：`TradeOfferView` 同时存在 `getKind()` 与 public
+  `kind()` 时，KubeJS/Rhino 把 `offer.kind` 解析成方法对象（`Function`），
+  `if (offer.kind === 'TRADE')` 永远不成立，示例脚本的全局改价因此全部被跳过。现把 `kind()` 改为
+  private，`offer.kind` 恢复正常；`offer.getKind()` 仍可用。
+- **修复示例脚本 `for (let i = ...)` 索引 bug**：KubeJS 2001.6.5 的 Rhino 在按索引遍历 Java `List` 时，
+  循环体里的 `i` 恒为 0，会反复处理第一条报价；示例与文档改用 `var i`（引擎层问题，非 NitoriJS）。
+- **三端重新构建**：Forge 1.20.1、NeoForge 1.21.1、Fabric 1.20.1 均产出 `0.3.0` jar。
+- 属性赋值 `offer.coin = ...` 已实测可用（`4 -> 5 modified=true`），文档去除“未验证”标记。
 
 ### 游戏内自测（2026-12-05，Forge 47.4.10 实例）
 

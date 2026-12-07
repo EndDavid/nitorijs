@@ -32,7 +32,7 @@
 （ForgeGradle 的 MCP 一次性流水线），之后是秒级增量。`-Dnet.minecraftforge.gradle.check.certs=false`
 必须作为**命令行参数**（写进 `org.gradle.jvmargs` 不足以绕过证书校验）。
 
-产物：`build/libs/nitorijs-0.1.0.jar`（已 reobf，可直接放进 Forge 1.20.1 mods/）。
+产物：`build/libs/nitorijs-0.3.0.jar`（已 reobf，可直接放进 Forge 1.20.1 mods/）。
 本地依赖 jar 全部在 `libs/`（GensokyoLegacy / KubeJS / Rhino / Architectury / GL 的传递依赖），
 `build.gradle` 用 `compileOnly fileTree(dir: 'libs', include: ['*.jar'])` 引入。
 构建踩坑与缓存修复见 `research/build-setup.md`。

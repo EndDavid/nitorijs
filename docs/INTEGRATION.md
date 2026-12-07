@@ -40,7 +40,7 @@ src/main/resources/kubejs.plugins.txt
 - 打包后自检（jar 根，而非 `assets/`）：
 
   ```bash
-  unzip -l build/libs/nitorijs-0.1.0.jar | grep kubejs.plugins.txt
+  unzip -l build/libs/nitorijs-0.3.0.jar | grep kubejs.plugins.txt
   # 期望:   kubejs.plugins.txt                     ← 根路径
   # 错误:   assets/nitorijs/kubejs.plugins.txt     ← KubeJS 找不到
   ```
