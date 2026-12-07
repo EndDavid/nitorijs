@@ -156,7 +156,7 @@ GL.trade(event => {
 
 | 字段 | 必填 | 类型 | 说明 |
 |---|---|---|---|
-| `id` | 强烈建议 | string | 脚本 id（只需角色内唯一）；会与角色 path 拼成合成 id，见 §6。省略时用**内容稳定**的自动 id（输出物品 + 数量 + NBT + `coin` 的哈希），但内容一变 id 就变（= 新商品、库存清零），所以需要**持久库存**时务必显式写 |
+| `id` | 强烈建议 | string | 脚本 id（**同一玩家 + 同一角色内必须唯一**，跨脚本文件也算）；会与角色 path 拼成合成 id，见 §6。省略时用**内容稳定**的自动 id（输出物品 + 数量 + NBT + `coin` 的哈希；不含原料，见下方警告），但内容一变 id 就变（= 新商品、库存清零），所以需要**持久库存**时务必显式写 |
 | `output` | **是** | 物品表达式 | 产出（BUYING 时是“货币产出”，即玩家卖给角色得到的东西）。必须能解析成非空物品，否则整条报价被丢弃并打 warn（`TradeOfferView#isValid`） |
 | `inputs` | **是** | 数组 或 单个值 | 原料，至少 1 条。每项是一个物品/标签表达式；写成数组即多条原料 |
 | `coin` | 否 | 整数 | 便捷写法：追加一条 `gensokyolegacy:coin × coin` 的原料。等价于在 `inputs` 里写 coin。`coin: 0` 等于不写 |
@@ -166,6 +166,20 @@ GL.trade(event => {
 
 > `isValid()` 要求 **output 非空 + 至少 1 条 input**（三种 kind 都一样）。少给 input 的报价会被丢弃并
 > 在日志里出现 `dropping invalid script offer ...`——这是为了避开 GL 对 BUYING 空原料的 tooltip 越界。
+
+> ⚠️ **id 必须唯一（跨脚本文件也要唯一）。** 如果两个脚本给同一个角色写了相同的 `id`
+> （例如两个示例都叫 `pack/nitori/brass_ingot`），解析器会保留先出现的那条、丢弃后面的，并在日志里
+> 打 WARN：
+>
+> ```text
+> NitoriJS: duplicate script offer id '.../pack/nitori/brass_ingot' ... keeping the first entry
+> ```
+>
+> 因此“同一物品的多种交易方式”必须用不同的 id，例如
+> `pack/nitori/brass_ingot_small` / `pack/nitori/brass_bundle`、`pack/nitori/shaft` / `pack/nitori/shaft_bulk`。
+>
+> 另：**省略 `id` 的自动 id 只哈希“输出物品 + 数量 + NBT + coin”，不包含原料**，所以两条“同产出、同价格、
+> 不同原料”的无 id 报价也会撞 id。需要多方法时请显式写不同 id。
 
 ### 4.1 `output` / `inputs` 支持的写法
 
