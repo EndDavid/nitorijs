@@ -78,6 +78,14 @@ public final class TradeOfferResolver {
 				NitoriJS.LOGGER.error("NitoriJS: script produced an invalid offer id '{}', dropping it", view.getId());
 				continue;
 			}
+			if (managed.containsKey(id)) {
+				// Two scripts (or two addOffer calls) produced the same synthetic id. The id is the
+				// stock key and the click-resolution key, so keeping both would make the later entry
+				// shadow the earlier one on every lookup; keep the first and make the conflict visible.
+				NitoriJS.LOGGER.warn("NitoriJS: duplicate script offer id '{}' for {}; keeping the first entry"
+						+ " and dropping the later one (give the second offer a distinct id)", id, entity.getType());
+				continue;
+			}
 			ManagedOfferHolder holder = ServerOfferCache.holder(player, id, view.toOffer());
 			managed.put(id, holder);
 			result.add(holder);
