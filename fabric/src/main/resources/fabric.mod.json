@@ -1,0 +1,32 @@
+{
+	"schemaVersion": 1,
+	"id": "nitorijs",
+	"version": "${version}",
+	"name": "NitoriJS",
+	"description": "KubeJS addon for Gensokyo Legacy.",
+	"authors": [
+		"EndDavid_Iku"
+	],
+	"license": "LGPL-2.1",
+	"icon": "icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"top.fractureray.nitorijs.NitoriJS"
+		],
+		"client": [
+			"top.fractureray.nitorijs.client.NitoriJSClient"
+		]
+	},
+	"mixins": [
+		"nitorijs.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.15.7",
+		"fabric-api": ">=0.92.2",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"gensokyolegacy": ">=1.0.8.3-futo.1",
+		"kubejs": ">=2001.6.5-build.26"
+	}
+}
