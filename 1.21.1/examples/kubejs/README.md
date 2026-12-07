@@ -9,7 +9,7 @@
 | `nitorijs/02-nitori-shop.js` | 主题示例：重写荷取的商店（等级定价、标签收购、条件上架） | 同上 |
 | `nitorijs/03-static-data.js` | 静态数据 API：`GLData.tradeOffer` / `dialog` / `dialogStarter` / data map | registry 类进世界生效；data map `/reload` 生效 |
 
-## 1.20.1 → 1.21.1 的唯一脚本差异
+## 1.20.1 和 1.21.1 的唯一脚本差异
 
 ```js
 // 1.20.1
@@ -23,12 +23,15 @@ ServerEvents.generateData('after_mods', event => {
 })
 ```
 
-`GL.trade` / `GL.tradeComplete` 的脚本写法**完全不变**。
+其他不变。
 
 ## 常见坑
 
 - 静态交易/对话/任务（datapack registry）**只在进入世界时读一次**，改了脚本要退出世界重进；
   `/reload` 不够。（data map 类则 `/reload` 就刷新。）
 - 报价的 `inputs` 里不要再写 1.20.1 的 `{items: [...]}`；用 `{item: 'id', count: n}` 或
-  `{tag: '#tag', count: n}`，或简写字符串 `'16x minecraft:coal'` / `'#forge:ingots/iron'`。
-- `offer.coin` / `offer.stock` 这类 JavaBean setter 仍然可用；属性赋值不生效时用显式 setter。
+  `{tag: '#tag', count: n}`，或简写字符串 `'16x minecraft:coal'` / `'#c:ingots/iron'`。
+- **tag 命名空间变了**：1.20.1 Forge 的 `#forge:...` 在 1.21.1 不存在（NeoForge 公共 tag 用
+  `#c:...`，例：`#c:ingots/iron`、`#c:gems/emerald`、`#c:gems/diamond`；`#minecraft:wool` 仍然有效）。
+  写错时会看到 NeoForge 的占位提示 `Empty Tag: forge:ingots/iron`，NitoriJS 会在日志里 WARN 并
+  拒绝把该报价上架（避免出现永远换不了的条目）。

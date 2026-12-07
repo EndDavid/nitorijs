@@ -221,14 +221,28 @@ data/<mapId 命名空间>/data_maps/<registry 目录>/<map 名>.json
 
 ---
 
-## 8. 已知未验证项（不要在没证据时说“可运行”）
+## 8. 验证状态
 
 | 项 | 状态 |
 | --- | --- |
-| 1.21.1 编译验证（`./gradlew build --offline`） | ✅ 见 `README.md` 的构建命令与 `docs/VERIFY.md` |
-| jar 内容（neoforge.mods.toml / kubejs.plugins.txt / mixins.json） | ✅ 见 `docs/VERIFY.md` |
-| 21.1.1 实机：mod 加载、KubeJS 插件发现、`GL.trade` 触发 | ❓ 需用户实机（1.20.1 已实机验证同设计） |
-| 实机：动态报价点击成交 / `GL.tradeComplete` / 库存同步 | ❓ 1.20.1 也未实测成交路径 |
-| 实机：`GLData` 静态条目进入 registry / data map | ❓ 需用户实机 |
-| `ManagedOfferHolder implements Holder` 在 1.21.1 的行为 | ✅ 编译通过；运行期行为未实测 |
-| 客户端 `level().registryAccess()` 是否包含 GL datapack registry | ❓ 强证据（GL 自己的 `TradeScreen` 就这么用）但未实机 |
+| 1.21.1 编译验证（`./gradlew build --offline`） | ✅ 见 `VERIFY.md` |
+| jar 内容（neoforge.mods.toml / kubejs.plugins.txt / mixins.json） | ✅ 见 `VERIFY.md` |
+| 实机：mod 加载、KubeJS 插件发现、payload 注册、4 个 mixin 应用 | ✅ 1.21.1-NeoForge 实例（NeoForge 21.1.265） |
+| 实机：`GL.trade` 触发 + 动态报价进入板面 + `DatapackReg#get` 解析 | ✅ 14/14 |
+| 实机：`GLData` 静态条目进入 `gensokyolegacy:trade`（85 条，含 2 条脚本条目） | ✅ |
+| 实机：data map（NeoForge `data_maps`）生效（gift_data / default_dialog） | ✅ |
+| 实机：`TradeOffer#doTrade` + `GL.tradeComplete`（含 synthetic id） | ✅ |
+| 实机：真实点击路径 `TradeMenu#clickMenuButton`（扣款/发货/库存递减） | ✅ |
+| 实机：客户端渲染动态报价 + 定义同步包（tooltip 显示脚本库存） | ✅ |
+| 实机：空 tag 防护（`#forge:`→`#c:` 命名空间迁移） | ✅ `emptyIngredients=0`，日志 WARN + 拒绝上架空 tag 报价 |
+| 未测：60/70 号测试脚本的其它 data map（donation_box / morichika_offer / bed_data / party_food / party_taste / structure_config） | ❓ 代码路径相同，仅值形状不同 |
+| 未测：专服、双人（每玩家报价隔离） | ❓ |
+
+实机细节、复现命令和当场修掉的问题见 `VERIFY.md` §5。
+
+### 8.1 物品 tag 命名空间（1.20.1 → 1.21.1）
+
+`#forge:...` 是 Forge 1.20.1 的公共 tag 命名空间，**NeoForge 1.21.1 不存在**；对应的是
+`#c:...`（例如 `#forge:ingots/iron` → `#c:ingots/iron`、`#forge:gems/emerald` → `#c:gems/emerald`）。
+`#minecraft:wool` 等原版 tag 不变。写错时游戏里会显示 NeoForge 的占位条目
+`Empty Tag: forge:ingots/iron`，NitoriJS 会 WARN 并拒绝该报价上架。
