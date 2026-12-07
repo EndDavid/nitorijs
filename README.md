@@ -30,12 +30,12 @@ KubeJS addon for **[Gensokyo Legacy](https://github.com/Signifier-Dollhouse/Gens
 
 // 所有角色用铜币买的商品涨价 25%
 GL.trade(event => {
-	for(let i = 0; i < event.offers.length; i++) {
-		const offer = event.offers[i]
-		if(offer.kind === 'TRADE' && offer.coin > 0) {
-			offer.setCoin(Math.max(1, Math.ceil(price * 1.25)))
-		}
-	}
+    for(let i = 0; i < event.offers.length; i++) {
+        const offer = event.offers[i]
+        if(offer.kind === 'TRADE' && offer.coin > 0) {
+            offer.setCoin(Math.max(1, Math.ceil(price * 1.25)))
+        }
+    }
 })
 
 // 给河城荷取加一个将安山岩加工为传动杆的交易，限购 12，每天补货
