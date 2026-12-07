@@ -10,6 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,6 +70,14 @@ public final class TradeOfferResolver {
 						view.getId(), entity.getType());
 				continue;
 			}
+			String emptyIngredient = firstEmptyIngredient(view);
+			if (emptyIngredient != null) {
+				// An offer whose ingredient has no items can never be traded; showing it would produce a
+				// dead board entry (NeoForge renders such an empty tag as a "Empty Tag: <id>" barrier).
+				NitoriJS.LOGGER.warn("NitoriJS: dropping script offer '{}' for {}: ingredient '{}' has no items"
+						+ " (empty item tag — check the tag id for this game version)", view.getId(), entity.getType(), emptyIngredient);
+				continue;
+			}
 			ResourceLocation id;
 			try {
 				String characterPath = OfferId.characterPath(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
@@ -78,6 +87,14 @@ public final class TradeOfferResolver {
 				NitoriJS.LOGGER.error("NitoriJS: script produced an invalid offer id '{}', dropping it", view.getId());
 				continue;
 			}
+			if (managed.containsKey(id)) {
+				// Two scripts (or two addOffer calls) produced the same synthetic id. The id is the
+				// stock key and the click-resolution key, so keeping both would make the later entry
+				// shadow the earlier one on every lookup; keep the first and make the conflict visible.
+				NitoriJS.LOGGER.warn("NitoriJS: duplicate script offer id '{}' for {}; keeping the first entry"
+						+ " and dropping the later one (give the second offer a distinct id)", id, entity.getType());
+				continue;
+			}
 			ManagedOfferHolder holder = ServerOfferCache.holder(player, id, view.toOffer());
 			managed.put(id, holder);
 			result.add(holder);
@@ -85,6 +102,29 @@ public final class TradeOfferResolver {
 		ServerOfferCache.replace(player, managed);
 		ServerOfferCache.rememberResolved(player, entity.getType(), result);
 		return result;
+	}
+
+	/** Returns the first ingredient of the offer that has no items, or {@code null} when all are usable. */
+	private static String firstEmptyIngredient(TradeOfferView view) {
+		for (var input : view.getInputs()) {
+			var ingredient = input.getIngredient();
+			if (ingredient == null || TradeSpecParser.hasNoItems(ingredient)) {
+				if (input.getText() != null && !input.getText().isEmpty()) {
+					return input.getText();
+				}
+				try {
+					// NeoForge names the placeholder stack of an empty tag "Empty Tag: <tag id>".
+					var items = ingredient == null ? new ItemStack[0] : ingredient.getItems();
+					if (items.length > 0 && !items[0].isEmpty()) {
+						return items[0].getHoverName().getString();
+					}
+				} catch (Throwable ignored) {
+					// fall through to the generic label
+				}
+				return "<empty ingredient>";
+			}
+		}
+		return null;
 	}
 
 	private static boolean matchesConditions(TradeOfferView view, ServerPlayer player, YoukaiEntity entity) {

@@ -44,7 +44,19 @@ public final class TradeSpecParser {
 	private static final Pattern COUNT_PREFIX = Pattern.compile("^\\s*(\\d+)\\s*[xX]\\s+(.+)$");
 	private static final Pattern COUNT_SUFFIX = Pattern.compile("^(.+?)\\s+[xX]\\s*(\\d+)\\s*$");
 
+	/** Tags already reported as empty, so a board rebuild does not spam the log. */
+	private static final java.util.Set<String> WARNED_EMPTY_TAGS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
 	private TradeSpecParser() {
+	}
+
+	/**
+	 * Whether an ingredient has no items at all. Also returns {@code true} for an empty item tag:
+	 * NeoForge 1.21.1 represents those with a synthetic BARRIER stack named "Empty Tag: &lt;tag&gt;",
+	 * and {@link Ingredient#hasNoItems()} recognizes that placeholder.
+	 */
+	public static boolean hasNoItems(Ingredient ingredient) {
+		return ingredient == null || ingredient.hasNoItems();
 	}
 
 	/** Parses an output/price stack. Supports {@code '2x id'}, {@code 'id x2'}, KubeJS {@code Item.of(...)} and maps. */
@@ -293,7 +305,14 @@ public final class TradeSpecParser {
 		if (id == null) {
 			return Ingredient.EMPTY;
 		}
-		return Ingredient.of(TagKey.create(Registries.ITEM, id));
+		Ingredient ingredient = Ingredient.of(TagKey.create(Registries.ITEM, id));
+		if (ingredient.hasNoItems() && WARNED_EMPTY_TAGS.add(id.toString())) {
+			NitoriJS.LOGGER.warn("NitoriJS: item tag '#{}' has no entries in this game version, so offers using it"
+					+ " are rejected. NeoForge 1.21.1 keeps the common item tags in the 'c' namespace"
+					+ " (e.g. '#c:ingots/iron', '#c:gems/emerald', '#c:gems/diamond'); the Forge 1.20.1"
+					+ " 'forge' namespace does not exist here. Use a concrete item id if no common tag fits.", id);
+		}
+		return ingredient;
 	}
 
 	private static Object firstValue(Map<?, ?> map, String... keys) {
