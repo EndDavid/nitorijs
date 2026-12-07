@@ -148,7 +148,7 @@ public class TradeOfferView {
 		return kind().name();
 	}
 
-	public OfferKind kind() {
+	private OfferKind kind() {
 		if (isCurrency(output)) {
 			return OfferKind.BUYING;
 		}
