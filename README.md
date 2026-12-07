@@ -43,7 +43,7 @@ GL.trade(event => {
     if ((event.characterId === 'gensokyolegacy:kawashiro_nitori') && (Item.exists('create:shaft'))) {
         event.addOffer({
             id: 'pack/nitori/shaft',
-            inputs: [{ item: 'minecraft:andesite', count: 3, text: '河童的安山岩加工技术' }],
+            inputs: [{ item: 'minecraft:andesite', count: 3}],
             output: 'create:shaft x6',
             stock: 12,
             restockTime: 24000
