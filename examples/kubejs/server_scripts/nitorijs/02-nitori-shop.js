@@ -15,7 +15,7 @@
 
 var NITORI = 'gensokyolegacy:kawashiro_nitori'
 
-// 统一给"玩家买"的 TRADE 报价打折/涨价：等级越高越便宜
+// 统一给“购买”的 TRADE 报价打折/涨价：等级越高越便宜
 function playerPrice(event, base) {
 	var level = event.player.experienceLevel
 	var discount = Math.min(0.4, level * 0.01) // 100 级最多打 6 折

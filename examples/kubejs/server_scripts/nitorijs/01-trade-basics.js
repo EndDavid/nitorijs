@@ -25,7 +25,7 @@ GL.trade(event => {
 		if (price <= 0) continue
 
 		// 向上取整，至少 1
-		// 用显式 setter（属性赋值在部分 KubeJS/Rhino 组合下不会触发 setter）
+		// 显式 setter（0.3.0 起属性赋值也可用，但 setter 更稳妥）
 		offer.setCoin(Math.max(1, Math.ceil(price * 1.25)))
 	}
 
@@ -69,7 +69,7 @@ GL.trade(event => {
 		event.removeOffer('gensokyolegacy:nitori/buy_coal')
 	}
 
-	// BUYING: 角色收购
+	// BUYING: 出售（角色收购）
 	if (event.characterId === 'gensokyolegacy:hakurei_reimu') {
 		event.addOffer({
 			id: 'pack/reimu/rotten_flesh',

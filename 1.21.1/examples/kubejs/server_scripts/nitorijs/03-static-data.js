@@ -33,7 +33,7 @@ ServerEvents.generateData('after_mods', event => {
 		restockTime: 24000
 	})
 
-	// 以物换物（PROCESSING）：4 铁锭 + 2 铜币 换 1 金锭
+	// 加工（PROCESSING）：4 铁锭 + 2 铜币 换 1 金锭
 	// 注意 1.21.1 的 ingredient JSON 形态：{item:'id', count:n} 或 {tag:'#tag', count:n}
 	GLData.tradeOffer(event, {
 		id: 'nitorijs:pack/nitori/static_gold',
