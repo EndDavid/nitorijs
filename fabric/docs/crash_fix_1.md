@@ -1,5 +1,11 @@
 ### 崩溃修复验证（2026-12-06 追加）
 
+> **版本注（2026-12-14，0.4.0 同步）**：本页记录的是 0.3.0 时期（当时 4 个 mixin）的崩溃修复与排查，
+> 行为与日志均保留原样。0.4.0 新增 `PartyGiftMixin`、`VisitTableMixin`、
+> `StructureConfigCharacterVisitMixin` 三个 mixin（共 7 个，见 [README.md](README.md)）；
+> GL 版本现状为实例 `1.0.9-futo.2`、`fabric/libs` 编译依赖 `1.0.8.3-futo.1`，0.4.0 新增 mixin 目标
+> 在两版签名一致（详见 README 的验证记录）。
+
 真机实例（GLF + Create）在商店界面悬停「黄铜锭」时崩溃：
 `ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0` at
 `IngredientEntry.getDesc(IngredientEntry.java:50)`，原因是示例脚本的原料标签 `#forge:ingots/iron`

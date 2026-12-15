@@ -4,6 +4,7 @@ import top.fractureray.nitorijs.NitoriJS;
 import top.fractureray.nitorijs.api.GLEvents;
 import top.fractureray.nitorijs.api.GLTradeCompleteEventJS;
 import top.fractureray.nitorijs.trade.DynamicOffers;
+import top.fractureray.nitorijs.trade.MultiOutputs;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.xkmc.gensokyolegacy.content.rpg.trade.TradeOffer;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +33,8 @@ public abstract class TradeOfferMixin {
 
 	@Inject(method = "doTrade", at = @At("HEAD"), remap = false)
 	private void nitorijs$captureBefore(ServerPlayer player, CallbackInfo ci) {
-		if (!GLEvents.TRADE_COMPLETE.hasListeners()) {
+		TradeOffer self = (TradeOffer) (Object) this;
+		if (!GLEvents.TRADE_COMPLETE.hasListeners() && MultiOutputs.get(self).isEmpty()) {
 			return;
 		}
 		NITORIJS_BEFORE.set(snapshot(player));
@@ -42,15 +44,23 @@ public abstract class TradeOfferMixin {
 	private void nitorijs$afterTrade(ServerPlayer player, CallbackInfo ci) {
 		List<ItemStack> before = NITORIJS_BEFORE.get();
 		NITORIJS_BEFORE.remove();
-		if (before == null || !GLEvents.TRADE_COMPLETE.hasListeners()) {
+		if (before == null) {
 			return;
 		}
+		TradeOffer self = (TradeOffer) (Object) this;
 		if (sameInventory(before, player)) {
+			return;
+		}
+		// Multi-output script offers: GL only hands over result(), the remaining stacks are paid here.
+		for (ItemStack extra : MultiOutputs.get(self)) {
+			player.getInventory().placeItemBackInInventory(extra.copy());
+		}
+		if (!GLEvents.TRADE_COMPLETE.hasListeners()) {
 			return;
 		}
 		try {
 			GLEvents.TRADE_COMPLETE.post(ScriptType.SERVER,
-					new GLTradeCompleteEventJS(player, (TradeOffer) (Object) this, DynamicOffers.currentId()));
+					new GLTradeCompleteEventJS(player, self, DynamicOffers.currentId()));
 		} catch (Throwable t) {
 			NitoriJS.LOGGER.error("NitoriJS: GL.tradeComplete listener failed", t);
 		}

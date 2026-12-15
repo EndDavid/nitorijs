@@ -102,6 +102,7 @@ public final class ServerOfferCache {
 		BY_PLAYER.clear();
 		GLOBAL.clear();
 		LAST.clear();
+		MultiOutputs.clearAll();
 	}
 
 	private record Resolved(long tick, EntityType<?> type, List<Holder<TradeOffer>> list) {

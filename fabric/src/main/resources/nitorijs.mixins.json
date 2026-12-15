@@ -5,9 +5,12 @@
 	"compatibilityLevel": "JAVA_17",
 	"mixins": [
 		"DatapackRegMixin",
+		"PartyGiftMixin",
 		"ServerCharacterDialogManagerMixin",
+		"StructureConfigCharacterVisitMixin",
 		"TradeProviderMixin",
-		"TradeOfferMixin"
+		"TradeOfferMixin",
+		"VisitTableMixin"
 	],
 	"client": [],
 	"injectors": {

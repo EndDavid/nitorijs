@@ -96,7 +96,17 @@ public final class TradeOfferResolver {
 						+ " and dropping the later one (give the second offer a distinct id)", id, entity.getType());
 				continue;
 			}
+			if ("PROCESSING".equals(view.getKind()) && !view.getExtraOutputs().isEmpty()) {
+				// The shop grid has one result cell per offer; multi-output is only meaningful for
+				// TRADE/BUYING (where NitoriJS pays the extras after settlement). A processing offer
+				// is a crafting recipe and must have exactly one result item stack.
+				NitoriJS.LOGGER.warn("NitoriJS: PROCESSING offer '{}' has {} extra outputs; keeping only"
+						+ " the first (processing supports one output stack)", view.getId(),
+						view.getExtraOutputs().size());
+				view.keepFirstOutputOnly();
+			}
 			ManagedOfferHolder holder = ServerOfferCache.holder(player, id, view.toOffer());
+			MultiOutputs.register(holder.value(), view.getExtraOutputs());
 			managed.put(id, holder);
 			result.add(holder);
 		}
