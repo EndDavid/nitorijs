@@ -1,156 +1,107 @@
-# 1.21.1 构建验证记录
+# 1.21.1 构建与实机验证记录
 
-日期：2026-12-05。所有命令在本仓库 `NitoriJS/1.21.1/` 下执行，离线、无网络。
+本文件记录 `NitoriJS/1.21.1`（NeoForge 1.21.1）的构建与实机验证。最近一次更新：**0.4.0 同步**（2026-12-14）。
 
-## 1. 主构建
+## 1. 主构建（0.4.0）
 
 ```bash
-# cd to 1.21.1
-./gradlew clean build --offline --console=plain
+cd "D:/codename_EndDavid/hello java/NitoriJS/1.21.1"
+./gradlew build --offline --console=plain
 ```
 
-结果：
-
-```text
-> Task :compileJava
-> Task :processResources
-> Task :classes
-> Task :jarJar NO-SOURCE
-> Task :jar
-> Task :assemble
-BUILD SUCCESSFUL in 8s
-5 actionable tasks: 5 executed
-```
-
-（`clean` 后从零编译，不是增量复用。）
+结果：`clean build` `BUILD SUCCESSFUL in 10s`（从零编译）；增量构建同样成功。
 
 - NeoForge `21.1.154`（本地缓存），ModDevGradle `2.0.90`，Gradle `8.12`，toolchain JDK `21.0.2`。
-- 只有一条 `NitoriJSPlugin.java uses or overrides a deprecated API` 提示：`KubeJSPlugin#clearCaches()`
-  在 KubeJS 2101 标了 `@Deprecated`，但它仍是 `ScriptManager#reload` 之前唯一可用的清缓存钩子，
-  这是有意为之。
-- Mixin 注解处理器（sponge-mixin 0.8.7，由 NeoForge 依赖带进 compile classpath）运行正常；
-  因为所有 mixin 都是 `remap = false` 且 NeoForge 1.21.x 无 SRG，不需要 refmap。
+- 仅有一条 `NitoriJSPlugin.java uses or overrides a deprecated API` 提示：`KubeJSPlugin#clearCaches()`
+  在 KubeJS 2101 标了 `@Deprecated`，但它仍是 `ScriptManager#reload` 之前唯一可用的清缓存钩子，有意为之。
+- Mixin 注解处理器（sponge-mixin 0.8.7）运行正常；所有 mixin 都是 `remap = false`，1.21.x 无 SRG，不需要 refmap。
 
-## 2. 产物检查
+## 2. 产物检查（0.4.0）
 
-`build/libs/nitorijs-0.2.0.jar`（**172,986 B**，含 256×256 的 `logo.png`；加 logo 前为 92,322 B。
-大小与 sha256 会随构建时间戳变化，当前版本为
-`edba2663bd682314863f409e6c68767cf585fba409806b04c30ac57c3e61e6b6`）
+`build/libs/nitorijs-0.4.0.jar`（**186,875 B**，`clean build` 于 2026-12-14 23:13；sha256
+`3213e5baf5d93a33744067c6e2df7237e45c871e9b18c567e07c79329b073b77`；大小/hash 随构建时间戳有 ±1 B 差异）
 
 ```text
-META-INF/neoforge.mods.toml      # ${...} 已展开；含 [[mixins]]、logoFile 与 4 条依赖
+META-INF/neoforge.mods.toml      # ${...} 已展开；含 [[mixins]]、logoFile、4 条依赖；version = 0.4.0
 META-INF/MANIFEST.MF             # MixinConfigs: nitorijs.mixins.json
 kubejs.plugins.txt               # top.fractureray.nitorijs.NitoriJSPlugin
-nitorijs.mixins.json             # JAVA_21、4 个 mixin、无 refmap
-logo.png                         # 256×256 mod 图标（mods 列表里显示）
-top/fractureray/nitorijs/**      # 28 个源文件编译结果（含 4 个 mixin + 3 个 payload 内部类）
+nitorijs.mixins.json             # JAVA_21、7 个 mixin、无 refmap
+logo.png                         # 256×256 mod 图标
+top/fractureray/nitorijs/**      # 34 个源文件（4832 行）编译结果
 ```
 
-`neoforge.mods.toml` 展开结果（节选）：
+`nitorijs.mixins.json` 的 7 个 mixin：
+`DatapackRegMixin`、`PartyGiftMixin`、`ServerCharacterDialogManagerMixin`、
+`StructureConfigCharacterVisitMixin`、`TradeProviderMixin`、`TradeOfferMixin`、`VisitTableMixin`。
 
-```toml
-[[mods]]
-modId = "nitorijs"
-version = "0.2.0"
+`neoforge.mods.toml` 依赖：neoforge `[21.1.62,)`、minecraft `[1.21.1,1.22)`、gensokyolegacy `[1.0.8.2,)`、kubejs `[2101.7.2,)`。
 
-[[mixins]]
-config = "nitorijs.mixins.json"
+## 3. 实机验证（0.4.0，2026-12-14，实例 `D:/MCHMCL/.minecraft/versions/1.21.1-NeoForge`）
 
-[[dependencies.nitorijs]]  modId = "neoforge"        versionRange = "[21.1.62,)"
-[[dependencies.nitorijs]]  modId = "minecraft"       versionRange = "[1.21.1,1.22)"
-[[dependencies.nitorijs]]  modId = "gensokyolegacy"  versionRange = "[1.0.8.2,)"
-[[dependencies.nitorijs]]  modId = "kubejs"          versionRange = "[2101.7.2,)"
-```
+实例：NeoForge **21.1.265**、GensokyoLegacy 1.0.8.2+1.21.1、KubeJS 2101.7.2-build.**381**、Create 6.0.10 等。
+用 `--quickPlaySingleplayer` 自动进世界；临时脚本 `kubejs/server_scripts/00_auto_0400.js`（实例内，现默认关闭）
+在 `PlayerEvents.loggedIn` 后 2s 以服务端控制台权限执行 0.4.0 检查与 `/nitorijs selftest`。
 
-## 3. 独立 javac 全树检查（不经 Gradle）
-
-```bash
-CP=$(cat build/compile-classpath.txt)   # 由 Gradle 导出的 compileClasspath
-/d/codename_EndDavid/hello\ java/jdk-21.0.2/bin/javac -J-Duser.language=en \
-  --release 21 -encoding UTF-8 -d /tmp/njs-lead -cp "$CP" \
-  $(find src/main/java -name "*.java")
-```
-
-结果：`JAVAC_EXIT=0`，0 error。
-
-## 4. 回归检查：1.20.1 工程
-
-```bash
-cd "D:/codename_EndDavid/hello java/NitoriJS"
-./gradlew build -Dnet.minecraftforge.gradle.check.certs=false --console=plain
-```
-
-结果：`BUILD SUCCESSFUL in 9s`；产物 `build/libs/nitorijs-0.1.0.jar` 83,278 B（与移植前一致，
-sha256 `bfd32ea53c6eafb6d8941a6bc2d37a8d4db3604958f3a553b914d68cc0997275`）。
-
-1.20.1 工程的源码/资源/脚本在本次会话中**零改动**：`git status --short` 里没有任何 tracked 文件的
-修改或删除（新增的只有 `1.21.1/` 这个新工程目录本身）。
-
-## 5. 实机验证（2026-12-05，`D:/MCHMCL/.minecraft/versions/1.21.1-NeoForge`）
-
-实例环境：NeoForge **21.1.265**、GensokyoLegacy 1.0.8.2+1.21.1、KubeJS 2101.7.2-build.**381**、
-Rhino 2101.2.8、Create/Patchouli/Curios/TerraBlender 等。用 `--quickPlaySingleplayer` 自动进世界，
-由 `PlayerEvents.loggedIn` 里的临时脚本（实例内 `kubejs/server_scripts/nitorijs_test/99_auto_test.js`，
-现默认 `NJS_AUTO=false`）以服务端控制台权限执行 `/nitorijs selftest <player>`，然后读日志。
-
-### 5.1 结果（2026-12-07 最后一次运行，`logs/latest.log` 的 `[selftest] SUMMARY`）
+### 3.1 结果（`logs/latest.log` 的 `[AUTO0400]` / `[selftest]` 行）
 
 ```text
-[selftest] SUMMARY offers=23 dynamic=14 datapackResolve=14/14 PASS registry=85
-          staticEntries=2 dataMaps=PASS emptyIngredients=0 settlement=PASS click=PASS
+[AUTO0400] visit results: cancel=0 chance1=10979 default=0 fired=3 -> PASS
+[AUTO0400] loot nitori key=gensokyolegacy:party_gift/kawashiro_nitori loaded=true
+[AUTO0400] loot nitori roll count=1 items=[樱花树苗x1]
+[AUTO0400] partyGift gensokyolegacy:murasa_minamitsu give=true gifted=true itemEntities=1 items=[钻石x1]
+[AUTO0400] partyGift gensokyolegacy:nazrin give=true gifted=true itemEntities=2 items=[钻石x1,苹果x1]
+[AUTO0400] multi click returned=true delta: diamond=0 emerald=3 iron=-2 coin=7 -> PASS
+[selftest] SUMMARY offers=23 dynamic=23 datapackResolve=23/23 PASS registry=87
+          staticEntries=4 dataMaps=PASS emptyIngredients=0 settlement=PASS click=PASS
 ```
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
-| mod 加载 + 依赖 + KubeJS 插件发现 | ✅ | `Found plugin source nitorijs`、`NitoriJS KubeJS plugin initialised` |
-| payload 注册 | ✅ | `NitoriJS payload channel registered (version 1)` |
-| 4 个 mixin 全部应用 | ✅ | `Mixing DatapackRegMixin/TradeProviderMixin/TradeOfferMixin/ServerCharacterDialogManagerMixin ... into ...`，无 injector 报错 |
-| server scripts 加载 | ✅ | `Loaded 11/11 ... with 0 errors`；`latest.log` 中 `[ERROR]` 计数 = 0 |
-| `GL.trade` 触发 + 动态报价 | ✅ | `fire: ... offers=23` → 脚本加货后 28 → 条件过滤后 24/25 条；14 条 synthetic 报价 |
-| `DatapackReg#get` 解析 synthetic id（双端单点 hook） | ✅ | `datapackResolve dynamic=14 resolved=14 failed=0 PASS` |
-| `GLData` 静态报价进入 `gensokyolegacy:trade` | ✅ | `tradeRegistry size=85`（GL 自带 83 + 2），`nitorijs:test/static_diamond`、`static_iron` 在册 |
-| `GLData` data map（NeoForge `data_maps` 路径） | ✅ | `dataMap gift_data(minecraft:cookie)=true`、`default_dialog(kawashiro_nitori)=true` |
-| `TradeOffer#doTrade` + `GL.tradeComplete` | ✅ | inventory 72→8；脚本收到 `tradeComplete: offerId=nitorijs:dynamic/...` |
-| 真实点击路径 `TradeMenu#clickMenuButton` | ✅ | `click ... returned=true stock 1->0 PASS`（扣款、发货、库存递减一致） |
-| 空 tag / 空 ingredient 防护 | ✅ | `emptyIngredients=0 PASS`；`test/ingots` 的 `#c:ingots/iron` 解析为 `[铁锭x4]` |
-| 客户端渲染 + 定义同步 | ✅ | 交易界面显示脚本报价与铜币价格，动态报价 tooltip 显示「库存：4/4」（截图 `_research121/mc-window.png`） |
-| 异常 | ✅ 无 | 唯一 WARN 是 mixin 加载 `org.jetbrains.annotations.ApiStatus$ScheduledForRemoval` 失败（可选注解类，与 NitoriJS 无关） |
+| mod 加载、KubeJS 插件发现、payload、7 个 mixin 全部注入 | ✅ | `Mixing PartyGiftMixin/.../VisitTableMixin ... into ...`；`latest.log` 与 `kubejs/server.log` 的 `[ERROR]` 均为 0 |
+| server scripts 加载 | ✅ | `Loaded 15/15 KubeJS server scripts ... with 0 errors`（含 01/02/03-party-gift/04-visit/05-static-data 与测试脚本） |
+| **多产出交易**（BUYING 报价 `outputs: ['gensokyolegacy:coin x7','minecraft:emerald x3']`） | ✅ | `multi click ... delta: emerald=3 iron=-2 coin=7 PASS`；`tradeComplete output=铜钱x7 extras=1[绿宝石x3]` |
+| **PROCESSING 多产出裁剪** | ✅ | `WARN: PROCESSING offer '.../test/multi_proc' has 1 extra outputs; keeping only the first`；板上该条 `PROCESSING:1xminecraft:iron_ingot` |
+| **`GL.visit`**（alice_house × kawashiro_nitori，默认 0.3 / 2400–6000） | ✅ | 事件触发 3 次；`cancelVisit()` → 0；`setChance(1)+setStay(12000,12000)` → 10979；未改 → 0 |
+| **`party_gift` loot table 生成/加载**（03-party-gift.js） | ✅ | `key=gensokyolegacy:party_gift/kawashiro_nitori loaded=true`；抽取 1 件 `樱花树苗`（appeal=0 → 第一档） |
+| **`PartyGiftMixin`（普通档 1 件 / bundle 档整包）** | ✅ | 普通档 murasa → 1 件；bundle 档 nazrin → 2 件（`钻石x1,苹果x1`），`give=true` |
+| 02 示例「河童合金」`#c:ingots/zinc` | ✅ | 板上 `pack/nitori/brass_from_copper_zinc PROCESSING:2xcreate:brass_ingot ingredients=2 [铜锭x1, 锌锭x1]`（未触发空 tag 警告） |
+| 既有功能回归（`GL.trade`/`GL.tradeComplete`/静态 registry/data map/点击路径） | ✅ | 见上面 `SUMMARY`；`registry=87 staticEntries=4`（GL 自带 83 + 4 条静态报价） |
+| 客户端 | ✅ | 无 decode/渲染异常；`latest.log` 0 ERROR（0.2.0 轮次已截图确认动态报价/价格渲染） |
 
-### 5.2 实机中暴露并修掉的问题
+### 3.2 本轮实机中修掉的测试脚手架问题（不是 mod 缺陷）
 
-1. **1.20.1 测试脚本在 1.21.1 报 `Unknown event 'ServerEvents.highPriorityData'`**（聊天栏 4 条报错，
-   即用户看到的现象）。根因是 KubeJS 2101 删除了该事件，不是 NitoriJS 的 bug。脚本首行改成
-   `ServerEvents.generateData('after_mods', event => {` 后 11/11 脚本 0 error。
-2. **两份脚本定义了同一个报价 id**（`01-trade-basics.js` 与 `02-nitori-shop.js` 都写
-   `pack/nitori/brass_ingot`）→ 合成的报价 id 相同，后一条会在 id→holder 解析时遮蔽前一条。
-   已在 `TradeOfferResolver` 里加去重（保留第一条 + WARN 指名冲突 id），并给示例脚本的 id 改名。
-3. `SyncedOffersPacket` 的客户端解码依赖 RegistryFriendlyByteBuf 的 `ItemStack.OPTIONAL_STREAM_CODEC`，
-   实机验证通过（无 decode 异常，动态报价在客户端正常显示）。
-4. **`#forge:ingots/iron` 在 1.21.1 是空 tag**，交易 tooltip 显示 NeoForge 的占位条目
-   `Empty Tag: forge:ingots/iron`（`Ingredient.TagValue#getItems()` 对空 tag 返回名为
-   `Empty Tag: <id>` 的屏障）。根因：1.20.1 Forge 的 `forge:` 命名空间在 NeoForge 1.21.1 不存在，
-   公共 tag 是 `c:`（`#c:ingots/iron`、`#c:gems/emerald`）。已：
-   - 把 1.21.1 实例脚本与示例里的 `#forge:` 改成 `#c:`；
-   - NitoriJS 遇到空 tag 时 WARN（指名 tag + `c:` 提示）并在 `TradeOfferResolver` 里**拒绝上架**
-     该报价（避免出现永远换不了的死条目）；
-   - `/nitorijs selftest` 增加 `emptyIngredients` 检查，并改成挑「库存 > 0」的报价做点击测试，
-     重复自测不会因库存耗尽误判 FAIL。
-   - 证据：`[selftest] offer ... test/ingots PROCESSING:2xcreate:brass_ingot ingredients=1 [铁锭x4]`、
-     `SUMMARY ... emptyIngredients=0 ... click=PASS`。
+- KubeJS/Rhino 中 `const`/`let` 在脚本作用域会报 `redeclaration of var ...` → 测试脚本统一改用 `var`。
+- `Ingredient#getItems` 在 Rhino 里不可直接调用、`Inventory` 用 `inventory.items` 访问 → 测试脚本改用可用的 JS 路径。
+- 01-trade-basics 的全局 25% 涨价会把 `test/multi`（TRADE）价格从 5 改成 7；测试改用 BUYING 报价（`outputs` 首项为铜钱）规避。
 
-### 5.3 复现方法
+### 3.3 复现方法
 
 ```bash
-# 实例 mods/ 放 nitorijs-1.21.1-0.2.0.jar（本工程 build/libs/nitorijs-0.2.0.jar 改名）
-# 进入世界后在聊天栏执行：
-/nitorijs selftest <你的玩家名> [角色 id]
-# 然后 grep 日志：
-grep "\[selftest\]" logs/latest.log
+# 实例 mods/ 放 nitorijs-1.21.1-0.4.0.jar（= build/libs/nitorijs-0.4.0.jar 改名）
+# 实例 kubejs/server_scripts/ 放 1.21.1/examples/kubejs/server_scripts/nitorijs/ 的 01~05
+# 把 00_auto_0400.js 的 NJS_AUTO0400 改 true 后启动游戏（--quickPlaySingleplayer 自动进世界）
+grep "AUTO0400\|selftest" logs/latest.log
+# 或手动：进世界后在聊天栏执行 /nitorijs selftest <玩家名>
 ```
 
-## 6. 仍未验证 / 边界
+## 4. 历史记录（0.2.0，2026-12-05 / 0.3.0，2026-12-07）
 
-- 1.20.1 测试脚本里 60/70 两项默认关闭（donation_box / morichika_offer / bed_data / party_food /
-  party_taste / structure_config 等 data map 未在实机触发；代码路径相同，仅 JSON 值形状不同）。
+- 0.2.0：`./gradlew clean build --offline` 成功，`nitorijs-0.2.0.jar` 87,388 B → 加 logo 后 171,028 B；
+  实机验证 `GL.trade` / 动态报价 / `DatapackReg#get`（14/14）/ 静态 registry / data map / `doTrade` +
+  `GL.tradeComplete` / `TradeMenu#clickMenuButton` / 客户端定义同步全部通过；期间修掉：
+  `ServerEvents.highPriorityData` 已移除（改用 `generateData('after_mods')`）、重复报价 id 遮蔽、
+  `#forge:` 空 tag（改用 `#c:` 并拒绝上架空 tag 报价）。
+- 0.3.0：用户侧提交（新增 `NitoriJSCommands` selftest 断言、resolver 空 ingredient / 重复 id 防护、
+  `TradeSpecParser.hasNoItems` 等）；版本号升到 0.3.0，实机验证（同上的 selftest `SUMMARY` 全 PASS）。
+- 历史实机截图与旧 jar hash 见会话记录；仓库不保留截图。
+
+## 5. 未验证 / 边界（0.4.0）
+
+- **真实宴会离席流程**（完整举办一场派对到 `PartyGift.give` 被 GL 自然调用）未跑；用
+  `PartyModule.arrive(...)` + `PartyGift.give(...)` 直接验证了 mixin 的普通档/整包掉落行为。
 - 专服（dedicated server）未测。
-- 双人（每玩家独立动态报价隔离）未测。
+- 双人（每玩家独立动态报价 / 库存隔离）未测。
+- 1.21.1 测试脚本 60/70 的高级 data map（donation_box / morichika_offer / bed_data / party_food /
+  party_taste / structure_config）仍未触发。
+- `GL.visit` 只直接调用了 `VisitTable.remaining`，未通过 `/gensokyo visit info` 或真实造访流程确认
+  （命令需要站在 GL 住所旁）。

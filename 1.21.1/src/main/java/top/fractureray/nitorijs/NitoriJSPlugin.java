@@ -17,7 +17,7 @@ import top.fractureray.nitorijs.trade.ServerOfferCache;
  * <ul>
  *   <li>{@link #registerEvents(EventGroupRegistry)}: register the script-facing {@code GL} event
  *       group once, before any script manager is created. Server handlers only ({@code GL.trade},
- *       {@code GL.tradeComplete}); no client event group in v1.</li>
+ *       {@code GL.tradeComplete}, {@code GL.visit}); no client event group in v1.</li>
  *   <li>{@link #registerBindings(BindingRegistry)}: expose the stateless {@code GLData} helper class
  *       to {@code server_scripts} only. Never expose server internals to startup/client scripts.</li>
  *   <li>{@link #clearCaches()}: drop runtime offer caches before a script reload. KubeJS 2101 calls

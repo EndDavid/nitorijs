@@ -1,4 +1,4 @@
-// kubejs/server_scripts/nitorijs/03-static-data.js
+// kubejs/server_scripts/nitorijs/05-static-data.js
 //
 // NitoriJS 1.21.1 静态数据 API（A 路线）—— GLData
 //

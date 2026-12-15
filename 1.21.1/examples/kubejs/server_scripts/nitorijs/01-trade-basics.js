@@ -18,14 +18,14 @@ GL.trade(event => {
 	for (var i = 0; i < event.offers.length; i++) {
 		var offer = event.offers[i]
 
-		// 只放大 TRADE；BUYING（角色付钱）和 PROCESSING（物物）保持原价
+		// 只放大 TRADE；BUYING（购买）和 PROCESSING（加工）保持原价
 		if (offer.kind !== 'TRADE') continue
 
 		var price = offer.coin
 		if (price <= 0) continue
 
 		// 向上取整，至少 1
-		// （属性赋值 = JavaBean setter；若你的 KubeJS 版本不生效，改用 offer.setCoin(...)）
+		// 显式 setter（0.3.0 起属性赋值也可用，但 setter 更稳妥）
 		offer.setCoin(Math.max(1, Math.ceil(price * 1.25)))
 	}
 
@@ -54,7 +54,7 @@ GL.trade(event => {
 		// 其它模组的物品
 		if (Item.exists('create:brass_ingot')) {
 			event.addOffer({
-				id: 'pack/nitori/brass_ingot',
+				id: 'pack/nitori/brass_ingot_small',
 				output: 'create:brass_ingot x8',
 				coin: 16,
 				stock: 4,
@@ -69,7 +69,7 @@ GL.trade(event => {
 		event.removeOffer('gensokyolegacy:nitori/buy_coal')
 	}
 
-	// BUYING: 出售
+	// BUYING: 出售（角色收购）
 	if (event.characterId === 'gensokyolegacy:hakurei_reimu') {
 		event.addOffer({
 			id: 'pack/reimu/reimu_lack_of_money_qwq',
@@ -81,7 +81,7 @@ GL.trade(event => {
 	}
 
 	// PROCESSING: 加工（以物换物）
-	// 霖之助：3 个任意绿宝石（forge 标签）换 1 个钻石
+	// 森近霖之助：3 个任意绿宝石（c 标签）换 1 个钻石
 	if (event.characterId === 'gensokyolegacy:morichika_rinnosuke') {
 		event.addOffer({
 			id: 'pack/rinnosuke/emerald_to_diamond',
@@ -110,8 +110,8 @@ GL.trade(event => {
 		event.addOffer({
 			id: 'pack/nitori/lucky_charm',
 			output: 'minecraft:name_tag x1',
-			coin: 32,
-			stock: 2,
+			coin: 24,
+			stock: 3,
 			restockTime: 24000,
 			conditions: [
 				{ type: 'gensokyolegacy:has_quest_completed', quest: 'gensokyolegacy:reimu/talisman_materials' }

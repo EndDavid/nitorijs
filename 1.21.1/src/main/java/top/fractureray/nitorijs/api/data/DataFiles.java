@@ -51,6 +51,9 @@ final class DataFiles {
 	/** The four datapack registries this layer can write. */
 	static final Set<String> REGISTRY_DIRS = Set.of("dialog", "dialog_starter", "quest", "trade");
 
+	/** Datapack folder for loot tables (1.21.1; plural {@code loot_tables} in 1.20.1). */
+	static final String LOOT_TABLE_ROOT = "loot_table";
+
 	/**
 	 * GensokyoLegacy data-map name → the vanilla registry folder NeoForge looks it up under
 	 * ({@code DataMapLoader#getFolderLocation(registryKey.location())}).
@@ -159,6 +162,26 @@ final class DataFiles {
 					+ "; it will be overwritten (" + exception.getClass().getSimpleName() + ")");
 		}
 		return new JsonObject();
+	}
+
+	/**
+	 * Writes one loot table, e.g. a {@code party_gift} ladder. Loot tables are ordinary datapack
+	 * resources, not registries or NeoForge data maps: the file id keeps the table's own namespace and
+	 * the path is {@code loot_table/<table path>.json} (singular {@code loot_table} in 1.21.1).
+	 * GensokyoLegacy looks party gift tables up under the guest entity's namespace
+	 * ({@code <entity ns>:party_gift/<entity path>}), so the caller must pass the table id in that
+	 * namespace.
+	 */
+	static ResourceLocation lootTable(KubeDataGenerator event, ResourceLocation tableId, JsonObject json) {
+		String path = tableId.getPath();
+		if (!path.startsWith("party_gift/")) {
+			throw ScriptJson.fail("internal: unsupported loot table root '" + path + "'");
+		}
+		ResourceLocation file = ResourceLocation.fromNamespaceAndPath(
+				tableId.getNamespace(), LOOT_TABLE_ROOT + "/" + path);
+		event.json(file, json);
+		ScriptJson.debug("GLData: wrote loot table {} -> data/{}.json", tableId, file);
+		return file;
 	}
 
 	private static void requireFolder(String folder) {

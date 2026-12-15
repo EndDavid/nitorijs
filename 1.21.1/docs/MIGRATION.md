@@ -218,6 +218,13 @@ data/<mapId 命名空间>/data_maps/<registry 目录>/<map 名>.json
 5. 物品 id 里 `gensokyolegacy:coin`、`#gensokyolegacy:currency` 标签不变。
 6. 动态报价 spec 里不再支持 1.20.1 的 `tag`/`nbt` 物品 NBT 字段（1.21.1 换 data components）：
    用 `Item.of(...)` 或在 spec 里给 `components`。
+7. **0.4.0 新增**（与 1.20.1 写法一致，只有下面几处 1.21.1 特有差异，详见 §9）：
+   - 多产出：运行期 `GL.trade` 的 `outputs: [...]`（TRADE/BUYING）；PROCESSING 写了多条也只保留第一条并 WARN；
+     静态 `GLData.tradeOffer` 仍只有单个 `result`。
+   - 宴会赠礼：`GLData.partyGift` / `partyGiftDefault` 写在 `ServerEvents.generateData('after_mods', ...)` 里；
+     1.21.1 的 loot 表目录是单数 `loot_table`（`data/<实体命名空间>/loot_table/party_gift/<实体>.json`）。
+   - 拜访事件：`GL.visit(event => {...})`，写法同 1.20.1。
+   - tag 继续用 `#c:...`（如 02 示例的 `#c:ingots/zinc`），不要写 `#forge:`。
 
 ---
 
@@ -226,19 +233,24 @@ data/<mapId 命名空间>/data_maps/<registry 目录>/<map 名>.json
 | 项 | 状态 |
 | --- | --- |
 | 1.21.1 编译验证（`./gradlew build --offline`） | ✅ 见 `VERIFY.md` |
-| jar 内容（neoforge.mods.toml / kubejs.plugins.txt / mixins.json） | ✅ 见 `VERIFY.md` |
-| 实机：mod 加载、KubeJS 插件发现、payload 注册、4 个 mixin 应用 | ✅ 1.21.1-NeoForge 实例（NeoForge 21.1.265） |
-| 实机：`GL.trade` 触发 + 动态报价进入板面 + `DatapackReg#get` 解析 | ✅ 14/14 |
-| 实机：`GLData` 静态条目进入 `gensokyolegacy:trade`（85 条，含 2 条脚本条目） | ✅ |
+| jar 内容（neoforge.mods.toml / kubejs.plugins.txt / mixins.json / logo.png） | ✅ 见 `VERIFY.md` |
+| 实机：mod 加载、KubeJS 插件发现、payload 注册、**7 个 mixin** 应用 | ✅ 1.21.1-NeoForge 实例（NeoForge 21.1.265） |
+| 实机：`GL.trade` 触发 + 动态报价进入板面 + `DatapackReg#get` 解析 | ✅ 23/23（0.4.0 轮） |
+| 实机：`GLData` 静态条目进入 `gensokyolegacy:trade`（87 条，含 4 条脚本条目） | ✅ |
 | 实机：data map（NeoForge `data_maps`）生效（gift_data / default_dialog） | ✅ |
 | 实机：`TradeOffer#doTrade` + `GL.tradeComplete`（含 synthetic id） | ✅ |
 | 实机：真实点击路径 `TradeMenu#clickMenuButton`（扣款/发货/库存递减） | ✅ |
 | 实机：客户端渲染动态报价 + 定义同步包（tooltip 显示脚本库存） | ✅ |
 | 实机：空 tag 防护（`#forge:`→`#c:` 命名空间迁移） | ✅ `emptyIngredients=0`，日志 WARN + 拒绝上架空 tag 报价 |
+| **0.4.0** 实机：多产出 `outputs` 点击（首项 + extras 全部到手） | ✅ `delta: emerald=3 iron=-2 coin=7 PASS` |
+| **0.4.0** 实机：PROCESSING 多产出裁剪 + WARN | ✅ `keeping only the first`；板上 `1x` 首项 |
+| **0.4.0** 实机：`GL.visit`（cancel / chance+stay 覆盖） | ✅ `cancel=0 chance1=10979 default=0 fired=3 PASS` |
+| **0.4.0** 实机：`GLData.partyGift` 表生成/加载 + `PartyGiftMixin` 普通档 1 件 / bundle 档整包 | ✅ `1 件` vs `2 件` |
+| **0.4.0** 实机：02 示例「河童合金」`#c:ingots/zinc` 解析 | ✅ `[铜锭x1, 锌锭x1]`，无空 tag 警告 |
 | 未测：60/70 号测试脚本的其它 data map（donation_box / morichika_offer / bed_data / party_food / party_taste / structure_config） | ❓ 代码路径相同，仅值形状不同 |
-| 未测：专服、双人（每玩家报价隔离） | ❓ |
+| 未测：完整宴会离席流程（用 `PartyGift.give` 直接调用替测）、专服、双人、`/gensokyo visit info` | ❓ |
 
-实机细节、复现命令和当场修掉的问题见 `VERIFY.md` §5。
+实机细节、复现命令和当场修掉的问题见 `VERIFY.md` §3–§5。
 
 ### 8.1 物品 tag 命名空间（1.20.1 → 1.21.1）
 
@@ -246,3 +258,146 @@ data/<mapId 命名空间>/data_maps/<registry 目录>/<map 名>.json
 `#c:...`（例如 `#forge:ingots/iron` → `#c:ingots/iron`、`#forge:gems/emerald` → `#c:gems/emerald`）。
 `#minecraft:wool` 等原版 tag 不变。写错时游戏里会显示 NeoForge 的占位条目
 `Empty Tag: forge:ingots/iron`，NitoriJS 会 WARN 并拒绝该报价上架。
+
+---
+
+## 9. 0.4.0 同步（party gifts / 多产出交易 / GL.visit）
+
+行为、脚本写法与文档以 Forge 1.20.1 根目录（tag `v0.4.0`，commit `6bd9c13`）为准；本节只列
+**1.21.1 的替换点与实现差异**。完整 API 参考看根目录
+`docs/RUNTIME-API.md` §4（`addOffer`，含 `outputs`）/ §4.5（`GL.visit`）和
+`docs/DATA-API.md` §3.1（`tradeOffer`）/ §3.8.1（`partyGift`），读的时候套用下面的 1.21.1 替换。
+
+| 根目录（1.20.1）写法 | 1.21.1 写法 |
+| --- | --- |
+| `ServerEvents.highPriorityData(event => ...)` | `ServerEvents.generateData('after_mods', event => ...)` |
+| loot table 目录 `loot_tables/` | 单数 `loot_table/` |
+| `#forge:ingots/zinc` 等公共 tag | `#c:ingots/zinc` 等 |
+| 脚本事件类 `extends EventJS` | `implements KubeEvent`（仅 mod 内部实现，脚本无感） |
+| `PartyGift.DEFAULT_TABLE` / `keyOf` 是 `ResourceLocation`，取表 `server.getLootData()` | 是 `ResourceKey<LootTable>`，取表 `server.reloadableRegistries().getLootTable(key)`（缺失返回 `LootTable.EMPTY`） |
+
+### 9.1 新增/修改的文件
+
+新增：
+- `trade/MultiOutputs.java`（按 `TradeOffer` 实例 identity 存 extra outputs）
+- `api/GLVisitEventJS.java`、`api/VisitContext.java`
+- `mixin/PartyGiftMixin.java`、`mixin/VisitTableMixin.java`、`mixin/StructureConfigCharacterVisitMixin.java`
+
+修改：
+- `api/GLEvents.java`（`VISIT`）、`api/data/DataFiles.java`（`LOOT_TABLE_ROOT="loot_table"` + `lootTable`）、
+  `api/data/GLData.java`（`partyGift` / `partyGiftDefault`）
+- `trade/TradeOfferView.java`（`outputs`/`extraOutputs`/`getOutputs`/`setOutputs`/`keepFirstOutputOnly`，`autoId` 多输出）、
+  `trade/TradeOfferResolver.java`（PROCESSING 裁剪 + `MultiOutputs.register`）、
+  `trade/ServerOfferCache.java`（`clearAll` 清 `MultiOutputs`）、`mixin/TradeOfferMixin.java`（补发 extras）
+- `resources/nitorijs.mixins.json`（7 个 mixin）、`gradle.properties`（0.4.0）
+
+### 9.2 宴会赠礼 `GLData.partyGift` / `partyGiftDefault`
+
+`party_gift` 是 **loot table**（不是 data map）：GL 在被邀请角色离席时按她吃到的 appeal 从表里抽礼物。
+1.21.1 写在 `ServerEvents.generateData('after_mods', ...)` 里：
+
+```js
+ServerEvents.generateData('after_mods', event => {
+	GLData.partyGift(event, 'gensokyolegacy:kawashiro_nitori', {
+		tiers: [
+			{ min: 0, max: 50, gifts: [{ item: 'minecraft:cherry_sapling', weight: 1 }] },
+			{ min: 50, max: 200, gifts: [
+				{ item: 'gensokyolegacy:kappa_bento', weight: 20 },
+				{ item: 'gensokyolegacy:tengu_sake', weight: 10 },
+				{ item: 'gensokyolegacy:ghost_sake', weight: 10 }
+			] },
+			// bundle: true → 该档 gifts 全部发放（每件一个 pool）
+			{ min: 200, max: 500, bundle: true, gifts: [
+				{ item: 'gensokyolegacy:nitori_wrench' },
+				{ item: 'minecraft:iron_ingot' }
+			] },
+			{ min: 500, gifts: [   // 省略 max / max=0 = 最高档开口
+				{ item: 'gensokyolegacy:water_pistol', weight: 10 },
+				{ item: 'gensokyolegacy:nitori_wrench', weight: 5 }
+			] }
+		]
+	})
+
+	// 没有自己表的角色使用 gensokyolegacy:party_gift/default
+	// GLData.partyGiftDefault(event, { tiers: [{ min: 0, gifts: [{ item: 'minecraft:apple' }] }] })
+})
+```
+
+- 输出文件：`data/<实体命名空间>/loot_table/party_gift/<实体 path>.json`（`partyGiftDefault` 是
+  `data/gensokyolegacy/loot_table/party_gift/default.json`）；文件命名空间跟实体走，**不是** `nitorijs`。
+- JSON：`type=minecraft:advancement_reward`；每档一个 pool（`rolls=1.0`、`bonus_rolls=0.0`、
+  `conditions: [{condition:"gensokyolegacy:appeal_consumed", min, max, invert:false}]`）；`bundle:true`
+  时该档每个 gift 单独一个同 band 的 pool，所以一次抽取返回多件，由 `PartyGiftMixin` 全部掉出。
+- 普通档内多个 gift 按 `weight` 竞争、只抽 1 件；档位必须升序且不重叠；`max=0` 表示开口档；`/reload`
+  生效（loot table 是 reload listener）。
+- `PartyGiftMixin` 在 1.21.1 的差异仅在取表：`server.reloadableRegistries().getLootTable(PartyGift.keyOf(type))`，
+  取不到（`LootTable.EMPTY`）再试 `PartyGift.DEFAULT_TABLE`；其余照根目录（`getRandomItems` 全部
+  `Block.popResource`、`party.markGifted()`）。
+- 与 GL 自带「礼物图鉴」（`PartyGiftReader`）的兼容：bundle 档表现为同 band 的多个 tier，图鉴里会各列一条。
+
+### 9.3 多产出交易 `outputs`
+
+运行期 `GL.trade` 里 `addOffer` / 现有 `offer` 可以用 `outputs: [...]`（JS 数组）代替 `output`（两者
+不能同时给）。**只有 TRADE / BUYING 支持多产出**：第一项就是 GL 的 visible/charged result（商店格子里
+显示、`GL.tradeComplete` 的 `event.output` 也是它），其余项在 `TradeOffer#doTrade` 结算成功后由
+`TradeOfferMixin` 补发进背包。
+
+```js
+GL.trade(event => {
+	if (event.characterId !== 'gensokyolegacy:kawashiro_nitori') return
+	event.addOffer({
+		id: 'test/multi',
+		outputs: ['gensokyolegacy:coin x7', 'minecraft:emerald x3'], // 第一项是 result，其余是赠品
+		inputs: ['minecraft:iron_ingot x2'],
+		stock: 10,
+		restockTime: 24000
+	})
+})
+```
+
+- **PROCESSING** 报价写多条 `outputs` 时：resolver 打 WARN（`keeping only the first`）并裁剪成第一条；
+  加工台只有一格结果。
+- 现有 `offer.setOutputs([...])`（或 `offer.outputs = [...]`）；`offer.getOutputs()` 返回含首项在内的全部，
+  `offer.getExtraOutputs()` 只返回 extras；`offer.keepFirstOutputOnly()` 手动裁剪。
+- `autoId`（未写 `id` 时）按全部 outputs 的 `itemId|count|serialized` 拼接 + `|coin` 求 hash；1.21.1 用
+  `ItemStack.saveOptional(RegistryAccess)` 取序列化（替代 1.20.1 的 `save(CompoundTag)`）。
+- 补发时机：`TradeOfferMixin` 在 `doTrade` 返回、库存确实变化之后先补发 extras 再 post
+  `GL.tradeComplete`，所以 `GL.tradeComplete` 里看到的是完整收货后的背包；`TradeOffer` 必须与解析时
+  同一实例（`MultiOutputs` 用 identity key；`ServerOfferCache.clearAll()` 会清空）。
+- 静态 `GLData.tradeOffer` 仍只有单个 `result`（GL 的 datapack trade 数据模型如此）；要一次给多件用
+  运行期 `outputs`。02 示例新增「河童合金」：铜锭 + `#c:ingots/zinc` → `create:brass_ingot x2`。
+
+### 9.4 `GL.visit` 拜访事件
+
+脚本写法同 1.20.1（`GL.visit(event => {...})`）。事件在 GL 询问「某角色今天是否拜访某结构」时触发
+（`VisitTable.remaining` → `StructureConfig.CharacterVisit.roll/rollStay`），只能调整
+`structure_config.visitors` 里**已有**的角色。
+
+| 属性/方法 | 说明 |
+|---|---|
+| `structureId` | 结构 id，如 `gensokyolegacy:marisa_house` |
+| `guestId` | 角色实体 id，如 `gensokyolegacy:kawashiro_nitori` |
+| `dimensionId` / `pos` | 住所实例的维度与位置 |
+| `chance` / `defaultChance` | 当前概率（float）/ datapack 原值 |
+| `stayMin` / `stayMax` / `defaultMinStay` / `defaultMaxStay` | 当前/默认停留 tick |
+| `setChance(v)` | 覆盖概率（clamp 0..1） |
+| `setStay(min, max)` | 覆盖停留 tick；GL 的全局 `visitStayMultiplier` 仍生效 |
+| `cancelVisit()` | 今天这个组合不出现（`remaining` 返回 0） |
+
+- 1.21.1 实现：`GLEvents.VISIT` + `GLVisitEventJS implements KubeEvent`；`VisitTableMixin` 在
+  `remaining` HEAD 建 `VisitContext`/post 事件、RETURN 清理；`StructureConfigCharacterVisitMixin`
+  在 `CharacterVisit#roll/rollStay` 读取覆盖值。GL 1.21.1 的 `VisitTable`/`StructureConfig`/
+  `StructureKey` 与 1.20.1 同源（类名、签名不变），所以两个 mixin 逻辑与根目录一致。
+- 高频查询：访客模块每 tick、生成器每秒都会问一次；回调里只做轻量判断。`setChance(1)` 是「每天都来」
+  而不是「立刻生成」。`/reload` 后脚本重载即生效。
+- 实机验证（见 `VERIFY.md` §3）：`cancelVisit` → 0；`setChance(1)+setStay(12000,12000)` → 10979；
+  未修改 → 默认 0.3 判决结果 0。
+
+### 9.5 示例
+
+`1.21.1/examples/kubejs/server_scripts/nitorijs/`：
+- `01-trade-basics.js`、`02-nitori-shop.js`：与根目录同名示例一致（`#forge:` → `#c:`；02 含「河童合金」）。
+- `03-party-gift.js`：根目录 03 的 1.21.1 版（`ServerEvents.generateData('after_mods', ...)`）。
+- `04-visit.js`：与根目录一致。
+- `05-static-data.js`：1.21.1 专属（演示 `ServerEvents.generateData` + 静态 trade/dialog/data map）；
+  1.20.1 根目录没有这个文件。

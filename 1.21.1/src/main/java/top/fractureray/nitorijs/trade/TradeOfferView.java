@@ -38,6 +38,7 @@ public class TradeOfferView {
 
 	private List<QuestCondition<?>> conditions = List.of();
 	private ItemStack output = ItemStack.EMPTY;
+	private final List<ItemStack> extraOutputs = new ArrayList<>();
 	private List<OfferInputView> inputs = new ArrayList<>();
 	private int stock = 1;
 	private int restockTime;
@@ -69,12 +70,16 @@ public class TradeOfferView {
 
 	public static TradeOfferView fromScript(ServerPlayer player, EntityType<?> character, Map<?, ?> spec, TradeOfferList owner) {
 		String characterPath = OfferId.characterPath(BuiltInRegistries.ENTITY_TYPE.getKey(character));
-		ItemStack output = TradeSpecParser.stack(spec.get("output"));
+		List<ItemStack> outputs = parseOutputs(spec);
+		ItemStack output = outputs.isEmpty() ? ItemStack.EMPTY : outputs.get(0);
 		int coin = TradeSpecParser.intValue(spec.get("coin"), 0);
-		String rawId = spec.containsKey("id") ? String.valueOf(spec.get("id")) : autoId(player, output, coin);
+		String rawId = spec.containsKey("id") ? String.valueOf(spec.get("id")) : autoId(player, outputs, coin);
 		var view = new TradeOfferView(OfferId.of(player.getUUID(), characterPath, rawId).toString(), rawId,
 				character, owner, null);
 		view.output = output;
+		for (int i = 1; i < outputs.size(); i++) {
+			view.extraOutputs.add(outputs.get(i));
+		}
 		view.modified = true;
 
 		Object inputsValue = spec.get("inputs");
@@ -116,14 +121,49 @@ public class TradeOfferView {
 		return view;
 	}
 
-	private static String autoId(ServerPlayer player, ItemStack output, int coin) {
-		// ItemStack has no content hashCode, but its saved tag does; hash id and component data so the
-		// id is stable across resolver runs for the same offer content.
+	/**
+	 * Reads {@code outputs: [...]} (preferred for multi-output) or the legacy single {@code output}.
+	 * The first non-empty stack is GL's visible/charged result; the rest are paid out after settlement.
+	 */
+	private static List<ItemStack> parseOutputs(Map<?, ?> spec) {
+		Object outputsValue = spec.get("outputs");
+		if (outputsValue != null) {
+			if (spec.get("output") != null) {
+				throw new IllegalArgumentException("NitoriJS: script offer needs 'output' or 'outputs', not both");
+			}
+			List<ItemStack> ans = new ArrayList<>();
+			if (outputsValue instanceof Iterable<?> iterable) {
+				for (var value : iterable) {
+					ItemStack stack = TradeSpecParser.stack(value);
+					if (!stack.isEmpty()) {
+						ans.add(stack);
+					}
+				}
+			} else {
+				ItemStack stack = TradeSpecParser.stack(outputsValue);
+				if (!stack.isEmpty()) {
+					ans.add(stack);
+				}
+			}
+			return ans;
+		}
+		ItemStack single = TradeSpecParser.stack(spec.get("output"));
+		return single.isEmpty() ? List.of() : List.of(single);
+	}
+
+	private static String autoId(ServerPlayer player, List<ItemStack> outputs, int coin) {
+		// ItemStack has no content hashCode, but its saved component data does; hash every output's
+		// id/count/serialized stack plus the coin amount so different bundles get different ids.
 		// 1.21.1: the old ItemStack#save(CompoundTag) overload is gone and throws on empty stacks, so
 		// use saveOptional(HolderLookup.Provider), whose empty-stack form is an empty tag.
-		String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(output.getItem()).toString();
-		String tag = output.saveOptional(player.serverLevel().registryAccess()).toString();
-		return "auto_" + Integer.toHexString((itemId + "|" + output.getCount() + "|" + tag + "|" + coin).hashCode());
+		StringBuilder sb = new StringBuilder();
+		for (ItemStack output : outputs) {
+			String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(output.getItem()).toString();
+			String tag = output.saveOptional(player.serverLevel().registryAccess()).toString();
+			sb.append(itemId).append('|').append(output.getCount()).append('|').append(tag).append(';');
+		}
+		sb.append('|').append(coin);
+		return "auto_" + Integer.toHexString(sb.toString().hashCode());
 	}
 
 	private void addCoinInput(int coin) {
@@ -178,6 +218,60 @@ public class TradeOfferView {
 
 	public ItemStack getOutput() {
 		return output;
+	}
+
+	/** All output stacks; index 0 is the GL-visible result, the rest are paid out after settlement. */
+	public List<ItemStack> getOutputs() {
+		List<ItemStack> ans = new ArrayList<>(extraOutputs.size() + 1);
+		if (!output.isEmpty()) {
+			ans.add(output.copy());
+		}
+		for (ItemStack stack : extraOutputs) {
+			ans.add(stack.copy());
+		}
+		return ans;
+	}
+
+	/** Extra outputs beyond the GL-visible first stack. Empty for registry/legacy single-output offers. */
+	public List<ItemStack> getExtraOutputs() {
+		return List.copyOf(extraOutputs);
+	}
+
+	/**
+	 * Keeps only the GL-visible first output. PROCESSING offers are displayed as one result in the
+	 * shop grid, so extra outputs cannot be represented there even though TradeOffer has room for them.
+	 */
+	public void keepFirstOutputOnly() {
+		if (!extraOutputs.isEmpty()) {
+			extraOutputs.clear();
+			modified = true;
+		}
+	}
+
+	public void setOutputs(Object value) {
+		List<ItemStack> parsed = new ArrayList<>();
+		if (value instanceof Iterable<?> iterable) {
+			for (var element : iterable) {
+				ItemStack stack = TradeSpecParser.stack(element);
+				if (!stack.isEmpty()) {
+					parsed.add(stack);
+				}
+			}
+		} else {
+			ItemStack stack = TradeSpecParser.stack(value);
+			if (!stack.isEmpty()) {
+				parsed.add(stack);
+			}
+		}
+		if (parsed.isEmpty()) {
+			return;
+		}
+		this.output = parsed.get(0);
+		this.extraOutputs.clear();
+		for (int i = 1; i < parsed.size(); i++) {
+			this.extraOutputs.add(parsed.get(i));
+		}
+		this.modified = true;
 	}
 
 	public void setOutput(Object value) {
