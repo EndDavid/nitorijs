@@ -199,6 +199,8 @@ ClientEvents.lang('zh_cn', event => {
 | `structureConfig(event, structureId, obj)` | data map `structure_config` | 结构 id |
 | `partyFood(event, blockId, obj)` | data map `party_food` | 方块 id |
 | `partyTaste(event, entityId, obj)` | data map `party_taste` | 实体类型 id |
+| `partyGift(event, entityId, obj)` | loot table `party_gift/<path>` | 实体类型 id |
+| `partyGiftDefault(event, obj)` | loot table `party_gift/default` | — |
 | `bedData(event, blockId, obj)` | data map `bed_data` | 方块 id |
 | `donationBox(event, blockId, obj)` | data map `donation_box` | 方块 id |
 | `morichikaOffer(event, itemId, obj)` | data map `morichika_offer` | 物品 id |
@@ -231,6 +233,10 @@ ClientEvents.lang('zh_cn', event => {
 
 `output` 接受：字符串（`'minecraft:diamond'`、`'4x minecraft:diamond'`）、`Item.of(...)`、或对象
 `{item:'...', count:3}` / `{id:'minecraft:diamond', Count:3, tag:{...}}`。
+
+> 静态 `tradeOffer` 的 `result` 只有**一个** ItemStack；多原料写在 `inputs` 数组里已经支持，
+> 但**多产出需要运行期 `GL.trade` 的 `outputs`**（见 `RUNTIME-API.md` §4）。GL 的 datapack trade
+> 数据模型本身只有一个 result，静态表无法在不改 GL 代码的情况下一次给多件不同物品。
 
 写出的实际 JSON（codec 形状，和 GL 自带 trade 完全一致）：
 
@@ -446,6 +452,61 @@ GLData.partyTaste(event, 'gensokyolegacy:kirisame_marisa', {
 	maxReputation: 200, maxAppeal: 300, repBonus: 1.0, repGain: 0.05
 });
 ```
+
+#### 3.8.1 宴会赠礼（`party_gift` loot table）
+
+GL 的“宴会赠礼”不是 data map，而是**每个角色一份战利品表**：
+`data/<实体命名空间>/loot_tables/party_gift/<实体 path>.json`，表内每个 pool 是一条吸引力档位，
+条件为 `gensokyolegacy:appeal_consumed` 的 `min`/`max`，每次离席只抽 1 件。没有自己表的角色使用
+`gensokyolegacy:party_gift/default` 兜底。KubeJS 里手写整份 loot table 很容易写错，用这个 emitter：
+
+```js
+// 保留河城荷取原版四档结构：改一档 + 保一档 + 两档追加
+// 官方原表：0–49 star_flower 100%；50–199 kappa_bento 50%/tengu_sake 25%/ghost_sake 25%；
+//           200–499 nitori_wrench 100%；500+ water_pistol 100%
+GLData.partyGift(event, 'gensokyolegacy:kawashiro_nitori', {
+	tiers: [
+		// ① 改：原版 star_flower 100% → 苹果
+		{ min: 0, max: 50, gifts: [
+			{ item: 'minecraft:apple', weight: 1 }
+		] },
+		// ② 不变：原版三件套及权重
+		{ min: 50, max: 200, gifts: [
+			{ item: 'gensokyolegacy:kappa_bento', weight: 20 },
+			{ item: 'gensokyolegacy:tengu_sake', weight: 10 },
+			{ item: 'gensokyolegacy:ghost_sake', weight: 10 }
+		] },
+		// ③ 追加：赠礼包，扳手 + 铁锭都掉（bundle: true）
+		{ min: 200, max: 500, bundle: true, gifts: [
+			{ item: 'gensokyolegacy:nitori_wrench' },
+			{ item: 'minecraft:iron_ingot' }
+		] },
+		// ④ 追加：原版水枪/钻石二选一（省略 max = 最高档开口）
+		{ min: 500, gifts: [
+			{ item: 'gensokyolegacy:water_pistol', weight: 10 },
+			{ item: 'minecraft:diamond', weight: 5 }
+		] }
+	]
+});
+
+// 选填：覆盖所有“没有自己赠礼表”的角色的兜底表
+// GLData.partyGiftDefault(event, {
+// 	tiers: [{ min: 0, gifts: [{ item: 'minecraft:apple', weight: 1 }] }]
+// });
+```
+
+> 上面的官方原表只是注释说明：示例演示了**替换一档、保留一档、赠礼包、二选一**，不会把
+> 原版扳手/水枪整档删掉。
+>
+> - 普通 tier 内多个 gift 是**按 `weight` 竞争、只抽 1 件**（原物品中奖率会按比例下降）。
+> - tier 加 `bundle: true` 后，该档的 `gifts` **全部发放**（NitoriJS 的 `PartyGiftMixin` 会把 loot
+>   表返回的所有 stack 都掉出来）；bundle 档内的 `weight` 不作为概率。
+> - 非 bundle 档仍然只掉 1 件。
+
+- 表 id 由实体 id 决定，**不需要手写文件路径**；`/reload` 生效（战利品表是 reload listener）。
+- 每个 tier 的 `gifts` 至少 1 条；`item` / `tag` 二选一（tag 写 `#ns:path` 或 `ns:path` 均可）。
+- 默认每档只掉 1 件；tier 加 `bundle: true` 则整档全部发放（多物品赠礼）。
+- 档位之间的空隙意味着该吸引力区间**不会掉礼物**；一般应像官方表一样连续覆盖到最高档。
 
 ### 3.9 床 / 赛钱箱 / 货架
 

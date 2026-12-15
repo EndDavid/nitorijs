@@ -16,7 +16,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
  * <ul>
  *   <li>{@link #registerEvents()}: register the script-facing {@code GL} event group once, before
  *       any script manager is created. Server handlers only ({@code GL.trade},
- *       {@code GL.tradeComplete}); no client event group in v1.</li>
+ *       {@code GL.tradeComplete}, {@code GL.visit}); no client event group in v1.</li>
  *   <li>{@link #registerBindings(BindingsEvent)}: expose the stateless {@code GLData} helper class
  *       to {@code server_scripts} only. Never expose server internals to startup/client scripts.</li>
  *   <li>{@link #onServerReload()}: drop runtime offer caches after the server scripts were reloaded.

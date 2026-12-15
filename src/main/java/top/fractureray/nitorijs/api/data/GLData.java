@@ -520,6 +520,134 @@ public final class GLData {
 		DataFiles.dataMap(event, PARTY_TASTE, entity, out);
 	}
 
+	/**
+	 * Writes one guest's {@code party_gift} loot table. GensokyoLegacy rolls
+	 * {@code <entity namespace>:party_gift/<entity path>} when a guest leaves after a party; a loot
+	 * table is a datapack resource, not a data map, so it refreshes with {@code /reload}.
+	 *
+	 * <p>Spec: {@code {tiers: [{min, max?, bundle?, gifts: [{item|tag, weight?}]}]}}. Bands must be
+	 * ascending and must not overlap; an omitted/{@code 0} {@code max} is the open-ended top band.
+	 * A normal tier gives one item (like GL's own tables); {@code bundle: true} makes every gift in
+	 * that tier drop together (NitoriJS's PartyGiftMixin handles the extra stacks). A tag entry is
+	 * expanded by the loot system.
+	 */
+	public static void partyGift(DataPackEventJS event, String entityId, Object spec) {
+		ScriptJson.requireEvent(event);
+		ResourceLocation entity = ScriptJson.entity(entityId, "party_gift entity");
+		JsonObject source = ScriptJson.object(spec, "party_gift '" + entity + "'");
+		ResourceLocation table = new ResourceLocation(entity.getNamespace(), "party_gift/" + entity.getPath());
+		DataFiles.lootTable(event, table, partyGiftTable(source, table));
+	}
+
+	/**
+	 * Writes the fallback {@code gensokyolegacy:party_gift/default} table used by every party guest
+	 * without a table of her own. Same spec as {@link #partyGift}.
+	 */
+	public static void partyGiftDefault(DataPackEventJS event, Object spec) {
+		ScriptJson.requireEvent(event);
+		JsonObject source = ScriptJson.object(spec, "party_gift default");
+		ResourceLocation table = new ResourceLocation("gensokyolegacy", "party_gift/default");
+		DataFiles.lootTable(event, table, partyGiftTable(source, table));
+	}
+
+	private static JsonObject partyGiftTable(JsonObject source, ResourceLocation table) {
+		String what = "party_gift '" + table + "'";
+		JsonArray tiers = ScriptJson.requireArray(source, "tiers", what);
+		if (tiers.isEmpty()) {
+			throw ScriptJson.fail(what + " needs at least one tier");
+		}
+		JsonArray pools = new JsonArray();
+		int nextMin = 0;
+		boolean open = false;
+		for (int i = 0; i < tiers.size(); i++) {
+			String tierName = what + " tier #" + (i + 1);
+			JsonObject tier = ScriptJson.object(tiers.get(i), tierName);
+			int min = ScriptJson.requireInt(tier, "min", tierName);
+			if (min < 0) {
+				throw ScriptJson.fail(tierName + " min must not be negative, got " + min);
+			}
+			if (open) {
+				throw ScriptJson.fail(tierName + " appears after an open-ended tier; only the last tier may omit max");
+			}
+			if (min < nextMin) {
+				throw ScriptJson.fail(tierName + " overlaps the previous tier (min " + min + " < " + nextMin + ")");
+			}
+			int max = ScriptJson.optInt(tier, "max", 0);
+			if (max < 0) {
+				throw ScriptJson.fail(tierName + " max must be 0 (open) or positive, got " + max);
+			}
+			if (max > 0 && max <= min) {
+				throw ScriptJson.fail(tierName + " needs max > min, got min=" + min + ", max=" + max);
+			}
+			JsonArray gifts = ScriptJson.requireArray(tier, "gifts", tierName);
+			if (gifts.isEmpty()) {
+				throw ScriptJson.fail(tierName + " needs at least one gift");
+			}
+			boolean bundle = ScriptJson.optBool(tier, "bundle", false);
+			JsonArray entries = new JsonArray();
+			for (int j = 0; j < gifts.size(); j++) {
+				String giftName = tierName + " gift #" + (j + 1);
+				JsonObject gift = ScriptJson.object(gifts.get(j), giftName);
+				int weight = ScriptJson.optInt(gift, "weight", 1);
+				if (weight < 1) {
+					throw ScriptJson.fail(giftName + " weight must be at least 1, got " + weight);
+				}
+				JsonObject entry = new JsonObject();
+				String item = ScriptJson.optString(gift, "item");
+				String tag = ScriptJson.optString(gift, "tag");
+				if ((item == null) == (tag == null)) {
+					throw ScriptJson.fail(giftName + " needs exactly one of 'item' or 'tag'");
+				}
+				if (item != null) {
+					entry.addProperty("type", "minecraft:item");
+					entry.addProperty("name", ScriptJson.item(item, giftName).toString());
+				} else {
+					entry.addProperty("type", "minecraft:tag");
+					entry.addProperty("name", ScriptJson.stripTagHash(tag, giftName));
+					entry.addProperty("expand", true);
+				}
+				entry.addProperty("weight", weight);
+				entries.add(entry);
+			}
+			if (bundle) {
+				// Bundle tier: every listed gift is a separate pool with the same appeal band, so the
+				// loot roll yields all of them and PartyGiftMixin drops the whole bundle.
+				for (var entry : entries) {
+					JsonArray single = new JsonArray();
+					single.add(entry.deepCopy());
+					pools.add(partyGiftPool(single, min, max));
+				}
+			} else {
+				pools.add(partyGiftPool(entries, min, max));
+			}
+			if (max == 0) {
+				open = true;
+			} else {
+				nextMin = max;
+			}
+		}
+		JsonObject out = new JsonObject();
+		out.addProperty("type", "minecraft:advancement_reward");
+		out.add("pools", pools);
+		return out;
+	}
+
+	private static JsonObject partyGiftPool(JsonArray entries, int min, int max) {
+		JsonObject pool = new JsonObject();
+		pool.addProperty("rolls", 1.0D);
+		pool.addProperty("bonus_rolls", 0.0D);
+		JsonArray conditions = new JsonArray();
+		JsonObject condition = new JsonObject();
+		condition.addProperty("condition", "gensokyolegacy:appeal_consumed");
+		condition.addProperty("min", min);
+		condition.addProperty("max", max);
+		condition.addProperty("invert", false);
+		conditions.add(condition);
+		pool.add("conditions", conditions);
+		pool.add("entries", entries);
+		return pool;
+	}
+
 	// ================================================================== block data maps
 
 	/** Writes one {@code bed_data} entry: the Yōkai bed block → the character entity type it belongs to. */

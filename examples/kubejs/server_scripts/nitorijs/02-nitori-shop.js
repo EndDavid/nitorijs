@@ -46,7 +46,7 @@ GL.trade(event => {
 	// 购买 TRADE
 	var level = event.player.experienceLevel
 
-	// 基础工程材料（铜币价随等级下降）
+	// 铜币价随等级下降
 	event.addOffer({
 		id: 'pack/nitori/gold_ingot_1',
 		output: 'minecraft:gold_ingot x8',
@@ -127,7 +127,7 @@ GL.trade(event => {
 	})
 
 	// 加工（以物换物） PROCESSING
-	// 2 个铁块换 1 个红石比较器
+	// 2 个铁块 -> 1 个红石比较器
 	event.addOffer({
 		id: 'pack/nitori/iron_to_comparator',
 		inputs: ['minecraft:iron_block x2'],
@@ -135,6 +135,20 @@ GL.trade(event => {
 		stock: 4,
 		restockTime: 24000
 	})
+
+	// 河童合金技术
+	if (Item.exists('create:brass_ingot')) {
+		event.addOffer({
+			id: 'pack/nitori/brass_from_copper_zinc',
+			output: 'create:brass_ingot x2',
+			inputs: [
+				'minecraft:copper_ingot x1',
+				'#forge:ingots/zinc x1'
+			],
+			stock: 8,
+			restockTime: 24000
+		})
+	}
 })
 
 GL.tradeComplete(event => {

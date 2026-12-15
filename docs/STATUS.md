@@ -1,4 +1,4 @@
-# NitoriJS 当前状态（2026-12-05）
+# NitoriJS 当前状态（2026-12-14）
 
 > 主目标：Minecraft 1.20.1 / Forge 47.4.28 / GensokyoLegacy 1.0.8.3 / KubeJS Forge 2001.6.5。
 > **Java 包根：`top.fractureray.nitorijs`**
@@ -7,8 +7,8 @@
 
 ## 一句话
 
-**源码完成 + Gradle 构建通过**，产物 `NitoriJS/build/libs/nitorijs-0.3.0.jar`（reobf 生产 jar）；
-剩余工作只有**游戏内实测**与后续 v1.1/跨版本适配。
+**Forge 1.20.1 的 0.4.0 已发布**，产物 `NitoriJS/build/libs/nitorijs-0.4.0.jar`（reobf 生产 jar）；
+交易多物品、宴会赠礼、拜访事件已实机验证。NeoForge 1.21.1 / Fabric 1.20.1 需按同步文档移植到 0.4.0。
 
 ## 已完成
 
@@ -20,13 +20,13 @@
 | 设计：两条 authoring 路线 + 角色清单 + API + 架构 + 路线图 | ✅ | `docs/DESIGN.md` |
 | KubeJS 集成（插件发现/生命周期//reload/测试清单） | ✅ | `docs/INTEGRATION.md` |
 | 作者文档 + 可抄示例 | ✅ | `docs/RUNTIME-API.md`、`docs/DATA-API.md`、`examples/kubejs/**` |
-| **运行期交易层**：`GL.trade`/`GL.tradeComplete`、视图、`ManagedOfferHolder`、resolver、双端缓存、自定义包、4 个 mixin | ✅ | `src/main/java/dev/endavid/nitorijs/{api,trade,net,mixin}/` |
-| **静态数据层**：`GLData` 17 个 emitter | ✅ | `api/data/**` |
+| **运行期交易层**：`GL.trade`/`GL.tradeComplete`/`GL.visit`、多产出 `outputs`、视图、resolver、双端缓存、自定义包、7 个 mixin | ✅ | `src/main/java/top/fractureray/nitorijs/{api,trade,net,mixin}/` |
+| **静态数据层**：`GLData`（含 `partyGift` 赠礼表 / `bundle`） | ✅ | `api/data/**` |
 | KubeJS 插件（事件组 / `GLData` binding / reload 清缓存） | ✅ | `NitoriJSPlugin.java` |
-| **Gradle 构建（compileJava + reobf + jar）** | ✅ | `build/libs/nitorijs-0.3.0.jar` |
+| **Gradle 构建（compileJava + reobf + jar）** | ✅ | `build/libs/nitorijs-0.4.0.jar` |
 | 代码评审 13 项修复 | ✅ | 见下 |
 
-### 构建验证（2026-12-05）
+### 构建验证（2026-12-14）
 
 ```bash
 cd "D:/codename_EndDavid/hello java/NitoriJS"
@@ -37,7 +37,7 @@ cd "D:/codename_EndDavid/hello java/NitoriJS"
 产物检查（全部通过）：
 
 ```text
-build/libs/nitorijs-0.3.0.jar                                 162,136 B
+build/libs/nitorijs-0.4.0.jar                                 176,056 B
   META-INF/mods.toml          <-- ${...} 已展开，依赖 forge/minecraft/gensokyolegacy/kubejs
   kubejs.plugins.txt          <-- jar 根目录，KubeJS 2001.6.5 可发现插件
   nitorijs.mixins.json        <-- 4 个 mixin：DatapackReg/ServerCharacterDialogManager/TradeProvider/TradeOffer
@@ -83,6 +83,32 @@ build/libs/nitorijs-0.3.0.jar                                 162,136 B
   循环体里的 `i` 恒为 0，会反复处理第一条报价；示例与文档改用 `var i`（引擎层问题，非 NitoriJS）。
 - **三端重新构建**：Forge 1.20.1、NeoForge 1.21.1、Fabric 1.20.1 均产出 `0.3.0` jar。
 - 属性赋值 `offer.coin = ...` 已实测可用（`4 -> 5 modified=true`），文档去除“未验证”标记。
+
+### v0.4.0（2026-12-13，仅 Forge 1.20.1 主线）
+
+- **新增 `GLData.partyGift(event, entityId, spec)`**：用 KubeJS 写角色的宴会赠礼阶梯，生成
+  GL 的 `data/<实体命名空间>/loot_tables/party_gift/<实体 path>.json`（`minecraft:advancement_reward`
+  + `gensokyolegacy:appeal_consumed` 档位条件），支持 `{min,max,gifts:[{item|tag,weight}]}`。
+- **新增 `GLData.partyGiftDefault(event, spec)`**：覆盖所有无自表角色的
+  `gensokyolegacy:party_gift/default` 兜底表；tier 支持 `bundle: true` 一次掉多个物品。
+- **运行期交易多产出 `outputs: [...]`**：仅用于 TRADE/BUYING；`TradeOfferView` 保存首件可见产出 +
+  额外产出，`MultiOutputs` 按 TradeOffer 实例记录，`TradeOfferMixin` 在成交成功后补发其余物品。
+  **PROCESSING 改为“多输入 + 单一输出”**：多余输出会打 WARN 并只保留第一条（商店格子只有一个结果槽）。
+  多原料（`inputs` 数组）原本已支持。
+- 新增 `PartyGiftMixin`：把 GL 的“只掉 `getRandomItems` 第一件”改成“掉全部匹配 stack”，
+  官方单件表行为不变，`bundle` 表一次发整包。
+- **新增运行期 `GL.visit` 拜访事件**：在 GL `VisitTable.remaining` 处按结构/角色触发，可
+  `setChance` 提高/降低每日到访概率、`setStay` 改停留时长、`cancelVisit` 取消当天拜访。
+  通过 `VisitTableMixin` + `StructureConfigCharacterVisitMixin` 注入 nested
+  `CharacterVisit.roll/rollStay`；只适用于 `structure_config.visitors` 已有角色。
+- 示例结构（0.4.0 发布版）：`01-trade-basics.js`、`02-nitori-shop.js`（含 Create 黄铜配方：
+  铜锭 + `#forge:ingots/zinc` → `create:brass_ingot x2`）、`03-party-gift.js`、`04-visit.js`；
+  `DATA-API.md` §3.1/§3.8.1、`RUNTIME-API.md` §4 补充多物品/拜访说明。
+- **实机验证（2026-12-14，Forge 47.4.10 实例）**：0.4.0 启动正常，`02`/`03`/`04` 加载；无 loot
+  table 解析错误；`/gensokyo visit info` 触发了 `GL.visit`（`gensokyolegacy:morichika_shop`），
+  没有 mixin/类加载错误；用户已实测确认本轮功能无问题。
+- 0.4.0 发布：`build/libs/nitorijs-0.4.0.jar`；NeoForge 1.21.1 / Fabric 1.20.1 工程尚未同步该改动
+  （见 `_docs/handoff/` 对应同步文档）。
 
 ### 游戏内自测（2026-12-05，Forge 47.4.10 实例）
 

@@ -42,11 +42,11 @@ NitoriJS 有两条互不重叠的 authoring 路线：
 
 | 全局 | `startup_scripts` | `server_scripts` | `client_scripts` |
 |---|---|---|---|
-| `GL` 事件组 | 组对象存在，但 `GL.trade` / `GL.tradeComplete` 不可用 | ✅ 可用 | 组对象存在，两个事件不可用 |
+| `GL` 事件组 | 组对象存在，但服务端事件不可用 | ✅ `GL.trade` / `GL.tradeComplete` / `GL.visit` | 组对象存在，服务端事件不可用 |
 | `GLData` | `undefined` | ✅ 类对象（静态方法） | `undefined` |
 
-* 两个事件都是 `EventGroup.server(...)` 注册的**服务端事件**（`api/GLEvents.java:22`、`:25`）：
-  只允许服务端脚本监听，客户端脚本改不了价格/库存。
+* 这些事件都是 `EventGroup.server(...)` 注册的**服务端事件**（`api/GLEvents.java`）：
+  只允许服务端脚本监听，客户端脚本改不了价格/库存/拜访。
 * 监听写法（必须在 **server_scripts 的顶层**注册，不要写进别的回调里）：
 
 ```js
@@ -56,6 +56,10 @@ GL.trade(event => {
 })
 
 GL.tradeComplete(event => {
+	// ...
+})
+
+GL.visit(event => {
 	// ...
 })
 ```
@@ -157,15 +161,20 @@ GL.trade(event => {
 | 字段 | 必填 | 类型 | 说明 |
 |---|---|---|---|
 | `id` | 强烈建议 | string | 脚本 id（**同一玩家 + 同一角色内必须唯一**，跨脚本文件也算）；会与角色 path 拼成合成 id，见 §6。省略时用**内容稳定**的自动 id（输出物品 + 数量 + NBT + `coin` 的哈希；不含原料，见下方警告），但内容一变 id 就变（= 新商品、库存清零），所以需要**持久库存**时务必显式写 |
-| `output` | **是** | 物品表达式 | 产出（BUYING 时是“货币产出”，即玩家卖给角色得到的东西）。必须能解析成非空物品，否则整条报价被丢弃并打 warn（`TradeOfferView#isValid`） |
-| `inputs` | **是** | 数组 或 单个值 | 原料，至少 1 条。每项是一个物品/标签表达式；写成数组即多条原料 |
+| `output` | 与 `outputs` 二选一 | 物品表达式 | 单个产出（BUYING 时是“货币产出”，即玩家卖给角色得到的东西）。必须能解析成非空物品，否则整条报价被丢弃并打 warn（`TradeOfferView#isValid`） |
+| `outputs` | 与 `output` 二选一 | 物品表达式数组 | 仅用于 **TRADE/BUYING**（多产出）：第一件是 GL 界面显示/计价的主产出，其余在成交成功后由 NitoriJS 补发。**PROCESSING 只支持单一输出**：写了多条时只保留第一条并在日志打 WARN（加工配方在商店格子里只有一个结果槽） |
+| `inputs` | **是** | 数组 或 单个值 | 原料，至少 1 条。每项是一个物品/标签表达式；写成数组即多条原料（GL 会逐条要求/消耗） |
 | `coin` | 否 | 整数 | 便捷写法：追加一条 `gensokyolegacy:coin × coin` 的原料。等价于在 `inputs` 里写 coin。`coin: 0` 等于不写 |
 | `stock` | 否 | 整数 | 每次补货可交易次数，默认 `1`；`0` 表示永远买不了（仍会显示）；负值按 0 处理 |
 | `restockTime` | 否 | 整数 | 补货间隔（**游戏刻**，20 = 1 秒）。**省略 = 永不补货**；显式 `0` = 立即补满（GL 语义）；单位/语义详见 §7 |
 | `conditions` | 否 | 条件数组 | GL 的 `QuestCondition` JSON 列表，格式同 datapack（`{type:'gensokyolegacy:self_reputation', …}`）。**服务端生效**：事件结束后逐条 `test(player, entity)`，任一失败则这条报价不上板；条件抛异常时该条隐藏并记日志（不会崩）。见 §4.4 |
 
-> `isValid()` 要求 **output 非空 + 至少 1 条 input**（三种 kind 都一样）。少给 input 的报价会被丢弃并
+> `isValid()` 要求 **至少 1 个产出 + 至少 1 条 input**（三种 kind 都一样）。少给 input 的报价会被丢弃并
 > 在日志里出现 `dropping invalid script offer ...`——这是为了避开 GL 对 BUYING 空原料的 tooltip 越界。
+>
+> 多产出（`outputs`）只在 **`GL.trade` 运行期脚本报价** 的 TRADE/BUYING 上支持；`GLData.tradeOffer`
+> 写进 datapack registry 的静态报价仍受 GL 数据模型限制，只有单个 `result`。
+> **PROCESSING 属于“多输入 + 单一输出”**：请用 `output`，不要依赖 `outputs` 的第二条。
 
 > ⚠️ **id 必须唯一（跨脚本文件也要唯一）。** 如果两个脚本给同一个角色写了相同的 `id`
 > （例如两个示例都叫 `pack/nitori/brass_ingot`），解析器会保留先出现的那条、丢弃后面的，并在日志里
@@ -215,6 +224,29 @@ GL.trade(event => {
 	})
 })
 ```
+
+PROCESSING（加工配方）：多原料 + **单一产出**。商店格子里只有一个结果槽，所以这里必须用
+`output`，不要用多条 `outputs`：
+
+```js
+GL.trade(event => {
+	if (!Item.exists('create:brass_ingot')) return
+	event.addOffer({
+		id: 'pack/nitori/brass_from_copper_zinc',
+		output: 'create:brass_ingot x2',
+		inputs: [
+			'minecraft:copper_ingot x1',
+			'#forge:ingots/zinc x1'
+		],
+		stock: 8,
+		restockTime: 24000
+	})
+})
+```
+
+- `inputs` 的多条原料会全部要求/消耗；`#forge:ingots/zinc` 是标签，任意锌锭都算。
+- 产出 `create:brass_ingot x2` 是单一 ItemStack（数量 2），不是两个结果槽。
+- PROCESSING 若脚本仍写了多条 `outputs`，NitoriJS 只保留第一条并打 WARN；TRADE/BUYING 才有多产出补发逻辑。
 
 ### 4.3 三条 `OfferKind` 分别怎么写
 
@@ -286,6 +318,44 @@ event.addOffer({
 * 条件只影响服务端板子（客户端只收定义做展示），因此客户端不需要、也不会收到 `conditions`。
 * 条件对**原版/静态报价**同样会再评估一遍（GL 之前已过滤过，重复评估无副作用）。
 * 条件里能用到的状态（任务、声望、进度、结构、每日随机等）与 GL 自己的条件完全一致。
+
+---
+
+### 4.5 `GL.visit`（拜访/住所概率）
+
+`GL.visit` 用来改**已经存在的**访客条目在某个结构里的到访概率/停留时长。GL 在
+`StructureConfig.visitors` 里为每个结构配置 `{chance, minStay, maxStay}`；这个事件在 GL 计算
+“今天她来不来”时触发（`VisitTable.remaining`），可以动态覆盖这些值：
+
+```js
+GL.visit(event => {
+	if (event.structureId !== 'gensokyolegacy:marisa_house') return
+	if (event.guestId !== 'gensokyolegacy:kawashiro_nitori') return
+
+	event.setChance(0.85)              // 0..1；原来可能是 0.3
+	event.setStay(3600, 6000)          // 游戏刻；20 tick = 1 秒
+})
+```
+
+事件对象：
+
+| 属性/方法 | 说明 |
+|---|---|
+| `structureId` | 结构 id，例如 `gensokyolegacy:marisa_house` |
+| `guestId` | 角色实体 id，例如 `gensokyolegacy:kawashiro_nitori` |
+| `dimensionId` / `pos` | 这个住所实例的维度和位置 |
+| `chance` / `defaultChance` | 当前概率 / datapack 原值 |
+| `setChance(v)` | 覆盖概率，自动 clamp 到 0..1 |
+| `setStay(min,max)` | 覆盖停留时长（tick），GL 的全局 visit 倍率仍会生效 |
+| `cancelVisit()` | 今天这个组合不出现（返回 0） |
+
+注意事项：
+
+* 只能调整 `structure_config.visitors` 里**已有**的角色；要给结构新增访客，仍需用
+  `GLData.structureConfig` 整份覆盖该结构（visitors 不能单独合并）。
+* 事件是**高频查询**：访客模块每 tick、生成器每秒都会问一次；回调里只做轻量判断。
+* `setChance(1)` 表示“每天都来”，不是“立即强制生成”；生成仍由 GL 的时长窗口/调度器控制。
+* 只影响服务端调度；客户端表现由 GL 自己的访客生成逻辑决定。
 
 ---
 

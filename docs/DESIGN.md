@@ -2,7 +2,7 @@
 
 > GensokyoLegacy × KubeJS 附属模组。给整合包作者提供**纯脚本**的商店/交易与 RPG 内容魔改接口。
 >
-> 状态：设计稿 v0.3（2026-12-05，**Gradle 构建通过**：`build/libs/nitorijs-0.3.0.jar`；待游戏内实测）。
+> 状态：设计稿 v0.3（2026-12-05，**Gradle 构建通过**：`build/libs/nitorijs-0.4.0.jar`；待游戏内实测）。
 > 主目标 Forge 1.20.1 / GensokyoLegacy **1.0.8.3** / KubeJS Forge **2001.6.5**。
 > 研究依据：`docs/research/trade-system.md`、`rpg-and-content.md`、`kubejs-api.md`；
 > 当前进度：`docs/STATUS.md`；KubeJS 接入：`docs/INTEGRATION.md`。
@@ -89,9 +89,9 @@
 | 对话 Dialog | registry `dialog` / `dialog_starter` | 树内联 `Holder<Dialog>` + 4 种 option / 6 种 action / 13 种 condition | A：`GLData.dialog/dialogStarter`；B：`GL.conversation`（规划） |
 | 任务 Quest | registry `quest` | 13 condition / 8 requirement / 3 reward / 4 trigger | A：`GLData.quest`；B：`GL.questStart/Complete`（规划） |
 | 角色/家/结构配置 | data map `character_config` / `default_dialog` / `structure_config` / `bed_data` | l2library datamap JSON | A：`GLData.characterConfig/defaultDialog/structureConfig/bedData` |
-| 派对 | `party_food` / `party_taste` data map | JSON | A：`GLData.partyFood/partyTaste` |
+| 派对 | `party_food` / `party_taste` data map + `party_gift` loot table | JSON | A：`GLData.partyFood/partyTaste/partyGift/partyGiftDefault` |
 | 捐赠箱 | `donation_box` data map | JSON | A：`GLData.donationBox` |
-| 好感度/拜访/家 | capability（`CharacterAttachment` 等） | 代码状态 | B：`GL.reputation`（规划） |
+| 好感度/拜访/家 | capability + `StructureConfig.visitors` | 代码状态 | B：`GL.visit`（✅ 概率/停留）、`GL.reputation`（规划） |
 | 服务端配置 | `GLModConfig.Server`（Forge config） | toml | 脚本只读 binding（规划） |
 | 炼金锅 / 世界生成 / 法术 | 自定义 `BaseRecipe` / worldgen JSON / 静态 spell map | — | v2 再评估（见 §6） |
 
@@ -131,7 +131,7 @@ ServerEvents.highPriorityData(event => {
   GLData.morichikaOffer(event, 'minecraft:diamond', { minPrice: 32, maxPrice: 64, minStock: 1, maxStock: 3 })
 
   // 对话、任务、gift 同理：dialog / dialogStarter / quest / giftPreference / giftDialog /
-  // defaultDialog / characterConfig / structureConfig / partyFood / partyTaste / bedData / donationBox
+  // defaultDialog / characterConfig / structureConfig / partyFood / partyTaste / partyGift / bedData / donationBox
   // 通用兜底：GLData.dataMap(event, 'morichika_offer', 'minecraft:coal', {...})
 })
 ```
@@ -271,8 +271,9 @@ GL.config                  // 只读 GLModConfig.Server
 | 5 | **角色/家/结构/对话标签配置** | 4 个 data map | A：`GLData.characterConfig` 等 | ✅ |
 | 6 | **货架定价** | `morichika_offer` data map | A✅；B `GL.shelfPrice` | A✅ / B 轻 mixin |
 | 7 | **派对食物/口味** | 2 个 data map | A：`GLData.partyFood/partyTaste` | ✅ |
+| 7b | **宴会赠礼阶梯** | 每角色 `party_gift` loot table | A：`GLData.partyGift/partyGiftDefault` | ✅ v0.4 |
 | 8 | **捐赠箱效果** | `donation_box` data map | A：`GLData.donationBox` | ✅ |
-| 9 | **好感度/拜访** | capability + visit 调度 | B：`GL.reputation`、`GL.visit` | mixin |
+| 9 | **好感度/拜访** | capability + visit 调度 | B：`GL.visit`（✅ 概率/停留）、`GL.reputation` | `GL.visit` ✅ v0.4 / reputation mixin |
 | 10 | **配置只读** | `GLModConfig.Server` | binding `GL.config` | ✅ 易 |
 | 11 | **炼金锅配方** | l2library `BaseRecipe` | 需自定义 KubeJS RecipeSchema + serializer，风险高 | v2 |
 | 12 | **世界生成/结构** | worldgen JSON + `structure_config` | A：structureConfig；其余保持 datapack | 部分 ✅ |
@@ -382,7 +383,7 @@ server_scripts 里的 ServerEvents.highPriorityData(e => GLData.xxx(e, ...))
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| P0 | Gradle + ForgeGradle 骨架（mods.toml / plugins.txt / mixin config） | ✅ `./gradlew build` 通过，产出 `build/libs/nitorijs-0.3.0.jar` |
+| P0 | Gradle + ForgeGradle 骨架（mods.toml / plugins.txt / mixin config） | ✅ `./gradlew build` 通过，产出 `build/libs/nitorijs-0.4.0.jar` |
 | P1 | 商店核心：`GL.trade` / `GL.tradeComplete` / resolver / Holder / 同步包 / 4 mixin | ✅ 源码完成；Gradle 编译 + reobf 通过 |
 | P1.5 | 静态数据层 `GLData` + DATA-API 文档 | ✅ |
 | P2 | 作者文档 + 可抄示例（RUNTIME-API / examples） | ✅ |

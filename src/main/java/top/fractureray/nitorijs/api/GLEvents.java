@@ -24,6 +24,9 @@ public final class GLEvents {
 	/** Fired after a trade was settled successfully. Cannot be cancelled. */
 	public static final EventHandler TRADE_COMPLETE = GROUP.server("tradeComplete", () -> GLTradeCompleteEventJS.class);
 
+	/** Fired while GL decides whether a character visits a structure today. */
+	public static final EventHandler VISIT = GROUP.server("visit", () -> GLVisitEventJS.class);
+
 	private GLEvents() {
 	}
 

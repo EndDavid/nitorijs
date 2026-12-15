@@ -35,6 +35,9 @@ final class DataFiles {
 	/** The four datapack registries this layer can write. */
 	static final Set<String> REGISTRY_DIRS = Set.of("dialog", "dialog_starter", "quest", "trade");
 
+	/** Datapack folder for loot tables (1.20.1; singular in newer versions). */
+	static final String LOOT_TABLE_ROOT = "loot_tables";
+
 	private DataFiles() {
 	}
 
@@ -69,6 +72,24 @@ final class DataFiles {
 		ResourceLocation file = new ResourceLocation(DEFAULT_NAMESPACE, path);
 		event.addJson(file, payload);
 		ScriptJson.debug("GLData: wrote data map {} entry {} -> data/{}", mapName, key, file);
+		return file;
+	}
+
+	/**
+	 * Writes one loot table, e.g. a {@code party_gift} ladder. Loot tables are ordinary datapack
+	 * resources, not registries or l2 data maps: the file id keeps the table's own namespace and the
+	 * path is {@code loot_tables/<table path>.json}. GensokyoLegacy looks party gift tables up under
+	 * the guest entity's namespace ({@code <entity ns>:party_gift/<entity path>}), so the caller must
+	 * pass the table id in that namespace.
+	 */
+	static ResourceLocation lootTable(DataPackEventJS event, ResourceLocation tableId, JsonObject json) {
+		String path = tableId.getPath();
+		if (!path.startsWith("party_gift/")) {
+			throw ScriptJson.fail("internal: unsupported loot table root '" + path + "'");
+		}
+		ResourceLocation file = new ResourceLocation(tableId.getNamespace(), LOOT_TABLE_ROOT + "/" + path);
+		event.addJson(file, json);
+		ScriptJson.debug("GLData: wrote loot table {} -> data/{}", tableId, file);
 		return file;
 	}
 }

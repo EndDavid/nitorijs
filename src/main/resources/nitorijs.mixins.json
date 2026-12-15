@@ -6,9 +6,12 @@
 	"refmap": "nitorijs.refmap.json",
 	"mixins": [
 		"DatapackRegMixin",
+		"PartyGiftMixin",
 		"ServerCharacterDialogManagerMixin",
+		"StructureConfigCharacterVisitMixin",
 		"TradeProviderMixin",
-		"TradeOfferMixin"
+		"TradeOfferMixin",
+		"VisitTableMixin"
 	],
 	"client": [],
 	"injectors": {
